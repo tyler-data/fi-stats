@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kona — Fi Collar Stats</title>
+<style>
+  :root{
+    --bg:#fdf6ec;
+    --bg-soft:#fbeedd;
+    --card:#fffaf2;
+    --ink:#3b2a20;
+    --muted:#8a6f5c;
+    --accent:#c2571f;
+    --accent-dark:#9c4213;
+    --accent-soft:#f6d9c3;
+    --gold:#e9a13b;
+    --track:#f0e2cf;
+    --shadow:0 6px 24px rgba(120,66,20,.10);
+    --radius:18px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    background:linear-gradient(180deg,var(--bg) 0%,var(--bg-soft) 100%);
+    color:var(--ink);
+    min-height:100vh;
+    padding:24px 16px 48px;
+  }
+  .wrap{max-width:880px;margin:0 auto}
+  header{
+    background:var(--card);
+    border:1px solid var(--accent-soft);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:28px 28px 22px;
+    text-align:center;
+  }
+  .paw{font-size:2rem;line-height:1}
+  h1{font-size:2.6rem;letter-spacing:.5px;margin:6px 0 4px;color:var(--accent-dark)}
+  .subtitle{color:var(--muted);font-size:1.05rem}
+  .subtitle strong{color:var(--ink);font-weight:600}
+  .updated{margin-top:10px;font-size:.85rem;color:var(--muted)}
+  section{margin-top:22px}
+  .card{
+    background:var(--card);
+    border:1px solid var(--accent-soft);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:22px;
+  }
+  h2{font-size:1.15rem;color:var(--accent-dark);margin-bottom:14px;letter-spacing:.3px}
+  .tiles{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+    gap:14px;
+  }
+  .tile{
+    background:var(--card);
+    border:1px solid var(--accent-soft);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:18px 16px;
+    text-align:center;
+  }
+  .tile .label{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+  .tile .value{font-size:1.7rem;font-weight:700;margin:6px 0 2px;color:var(--ink)}
+  .tile .sub{font-size:.85rem;color:var(--muted)}
+  .bar-track{
+    height:10px;background:var(--track);border-radius:99px;overflow:hidden;margin-top:10px;
+  }
+  .bar-fill{
+    height:100%;background:linear-gradient(90deg,var(--gold),var(--accent));
+    border-radius:99px;width:0%;
+    transition:width .6s ease;
+  }
+  /* Week chart */
+  .chart{position:relative;height:230px;margin-top:8px}
+  .goal-line{
+    position:absolute;left:0;right:0;border-top:2px dashed var(--accent);
+    opacity:.65;z-index:2;
+  }
+  .goal-line span{
+    position:absolute;right:0;top:-1.35em;font-size:.72rem;color:var(--accent-dark);
+    background:var(--card);padding:0 4px;font-weight:600;
+  }
+  .bars{
+    position:absolute;inset:0;display:flex;align-items:flex-end;gap:6px;
+  }
+  .bar-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+  .bar{
+    width:70%;max-width:52px;background:linear-gradient(180deg,var(--gold),var(--accent));
+    border-radius:8px 8px 3px 3px;min-height:3px;
+  }
+  .bar.today{outline:3px solid var(--accent-dark);outline-offset:1px}
+  .bar-val{font-size:.72rem;font-weight:600;color:var(--ink);margin-bottom:5px;text-align:center}
+  .bar-labels{display:flex;gap:6px;margin-top:8px}
+  .bar-labels div{flex:1;text-align:center;font-size:.75rem;color:var(--muted);line-height:1.3}
+  .bar-labels .dow{font-weight:700;color:var(--ink);display:block}
+  /* Month view */
+  .month-grid{display:flex;align-items:flex-end;gap:3px;height:110px}
+  .m-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+  .m-bar{width:100%;background:var(--accent-soft);border-radius:3px 3px 1px 1px;min-height:2px}
+  .m-bar.best{background:var(--accent)}
+  .m-day{font-size:.6rem;color:var(--muted);margin-top:4px}
+  .month-note{margin-top:12px;font-size:.85rem;color:var(--muted)}
+  .month-note strong{color:var(--accent-dark)}
+  /* Sleep + walks */
+  .sleep-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px}
+  .sleep-box{background:var(--bg-soft);border-radius:12px;padding:16px;text-align:center}
+  .sleep-box .label{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+  .sleep-box .value{font-size:1.45rem;font-weight:700;margin-top:5px}
+  .sleep-box .sub{font-size:.82rem;color:var(--muted);margin-top:2px}
+  ul.walks{list-style:none}
+  ul.walks li{
+    display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;
+    padding:11px 2px;border-bottom:1px solid var(--track);
+  }
+  ul.walks li:last-child{border-bottom:none}
+  .walk-when{font-weight:600;min-width:170px}
+  .walk-stat{color:var(--muted);font-size:.92rem}
+  .walk-stat strong{color:var(--ink)}
+  .empty{color:var(--muted);font-size:.95rem}
+  .error{
+    background:#fdeceb;border:1px solid #f3b8ae;color:#7c2d1c;border-radius:var(--radius);
+    padding:22px;text-align:center;margin-top:22px;font-size:1rem;line-height:1.5;
+  }
+  footer{
+    margin-top:30px;text-align:center;color:var(--muted);font-size:.85rem;line-height:1.6;padding:0 8px;
+  }
+  footer a{color:var(--accent-dark);font-weight:600;text-decoration:none}
+  footer a:hover{text-decoration:underline}
+  .hidden{display:none}
+  @media (max-width:560px){
+    h1{font-size:2.1rem}
+    header{padding:22px 16px 18px}
+    .card{padding:18px 14px}
+    .chart{height:200px}
+    .bar-val{font-size:.62rem}
+    .walk-when{min-width:100%}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="paw" aria-hidden="true">🐾</div>
+    <h1 id="dog-name">Kona</h1>
+    <p class="subtitle" id="dog-subtitle">Loading stats…</p>
+    <p class="updated" id="last-updated"></p>
+  </header>
+
+  <div id="error-box" class="error hidden">
+    Hmm — Kona's stats couldn't be loaded right now. 🐕<br>
+    The collar data file may still be on its way. Please check back in a bit!
+  </div>
+
+  <main id="content" class="hidden">
+
+    <section class="tiles" aria-label="Headline stats">
+      <div class="tile">
+        <div class="label">Today's Steps</div>
+        <div class="value" id="today-steps">—</div>
+        <div class="sub" id="today-goal">of — goal</div>
+        <div class="bar-track"><div class="bar-fill" id="today-fill"></div></div>
+        <div class="sub" id="today-pct" style="margin-top:6px"></div>
+      </div>
+      <div class="tile">
+        <div class="label">This Week's Steps</div>
+        <div class="value" id="week-steps">—</div>
+        <div class="sub" id="week-distance"></div>
+      </div>
+      <div class="tile">
+        <div class="label" id="month-label">This Month's Steps</div>
+        <div class="value" id="month-steps">—</div>
+        <div class="sub" id="month-distance"></div>
+      </div>
+      <div class="tile">
+        <div class="label">Collar Battery</div>
+        <div class="value" id="battery">—</div>
+        <div class="sub" id="device-model"></div>
+      </div>
+      <div class="tile">
+        <div class="label">Goal Streak</div>
+        <div class="value" id="streak">—</div>
+        <div class="sub">days in a row at goal</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Last 7 Days</h2>
+      <div class="chart">
+        <div class="goal-line" id="goal-line"><span id="goal-line-label"></span></div>
+        <div class="bars" id="week-bars"></div>
+      </div>
+      <div class="bar-labels" id="week-labels"></div>
+    </section>
+
+    <section class="card">
+      <h2 id="month-title">This Month, Day by Day</h2>
+      <div class="month-grid" id="month-grid"></div>
+      <p class="month-note" id="month-note"></p>
+    </section>
+
+    <section class="card">
+      <h2>Sleep &amp; Rest</h2>
+      <div class="sleep-grid">
+        <div class="sleep-box">
+          <div class="label">Last Night's Sleep</div>
+          <div class="value" id="sleep-last">—</div>
+        </div>
+        <div class="sleep-box">
+          <div class="label">Last Night's Naps</div>
+          <div class="value" id="nap-last">—</div>
+        </div>
+        <div class="sleep-box">
+          <div class="label">Avg Sleep / Day</div>
+          <div class="value" id="sleep-avg">—</div>
+          <div class="sub">over the last 7 days</div>
+        </div>
+        <div class="sleep-box">
+          <div class="label">Avg Naps / Day</div>
+          <div class="value" id="nap-avg">—</div>
+          <div class="sub">over the last 7 days</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Recent Walks</h2>
+      <ul class="walks" id="walks-list"></ul>
+      <p class="empty hidden" id="walks-empty">No walks recorded recently — must be a couch day. 🛋️</p>
+    </section>
+
+  </main>
+
+  <footer>
+    <p>Stats pulled automatically from Kona's Fi collar every 6 hours. Activity stats only — no location data is collected or shown.</p>
+    <p style="margin-top:6px"><a href="https://tyler-data.github.io/Site/">← Back to Tyler's site</a></p>
+  </footer>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var TZ = "America/New_York";
+  var KG_TO_LB = 2.20462;
+  var M_PER_MILE = 1609.344;
+
+  function fmtNum(n){
+    if (n === null || n === undefined || isNaN(n)) return "—";
+    return Math.round(n).toLocaleString("en-US");
+  }
+  function fmtDuration(seconds){
+    if (seconds === null || seconds === undefined || isNaN(seconds)) return "—";
+    var totalMin = Math.round(seconds / 60);
+    var h = Math.floor(totalMin / 60);
+    var m = totalMin % 60;
+    if (h > 0) return h + "h " + m + "m";
+    return m + "m";
+  }
+  function fmtHoursMin(seconds){
+    if (seconds === null || seconds === undefined || isNaN(seconds)) return "—";
+    var h = Math.floor(seconds / 3600);
+    var m = Math.round((seconds % 3600) / 60);
+    if (m === 60){ h += 1; m = 0; }
+    if (h > 0) return h + "h " + m + "m";
+    return m + "m";
+  }
+  function fmtMiles(meters){
+    if (meters === null || meters === undefined || isNaN(meters)) return null;
+    return (meters / M_PER_MILE).toFixed(2) + " mi";
+  }
+  function prettySex(sex){
+    if (!sex) return "";
+    var s = String(sex).toLowerCase();
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+  function dayLabel(iso){
+    var d = new Date(iso);
+    var dow = new Intl.DateTimeFormat("en-US",{timeZone:TZ,weekday:"short"}).format(d);
+    var md  = new Intl.DateTimeFormat("en-US",{timeZone:TZ,month:"numeric",day:"numeric"}).format(d);
+    return {dow:dow, md:md};
+  }
+  function monthName(iso){
+    return new Intl.DateTimeFormat("en-US",{timeZone:TZ,month:"long"}).format(new Date(iso));
+  }
+
+  function showError(){
+    document.getElementById("error-box").classList.remove("hidden");
+    document.getElementById("dog-subtitle").textContent = "Fi collar stats";
+  }
+
+  fetch("./kona-stats.json", {cache:"no-store"})
+    .then(function(res){
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    })
+    .then(function(data){ render(data); })
+    .catch(function(){ showError(); });
+
+  function render(data){
+    var profile  = data.profile  || {};
+    var activity = data.activity || {};
+    var daily    = activity.daily   || {};
+    var weekly   = activity.weekly  || {};
+    var monthly  = activity.monthly || {};
+    var sleep    = data.sleep || {};
+    var device   = data.device || {};
+    var pulledAt = data.pulled_at ? new Date(data.pulled_at) : null;
+
+    /* ---------- Header ---------- */
+    if (profile.name) document.getElementById("dog-name").textContent = profile.name;
+
+    var bits = [];
+    if (profile.breed) bits.push(profile.breed);
+    if (profile.age_years !== undefined && profile.age_years !== null)
+      bits.push(profile.age_years + (profile.age_years === 1 ? " year" : " years") + " old");
+    if (profile.weight)
+      bits.push((profile.weight * KG_TO_LB).toFixed(1) + " lb");
+    var sex = prettySex(profile.sex);
+    if (sex) bits.push(sex);
+    if (profile.is_purebred) bits.push("Purebred");
+    document.getElementById("dog-subtitle").innerHTML =
+      bits.map(function(b){ return "<strong>" + b + "</strong>"; }).join(" · ") || "Fi collar stats";
+
+    if (pulledAt && !isNaN(pulledAt)){
+      var when = new Intl.DateTimeFormat("en-US",{
+        timeZone:TZ, weekday:"short", month:"short", day:"numeric",
+        hour:"numeric", minute:"2-digit", timeZoneName:"short"
+      }).format(pulledAt);
+      document.getElementById("last-updated").textContent = "Last updated " + when;
+    }
+
+    /* ---------- Tiles ---------- */
+    document.getElementById("today-steps").textContent = fmtNum(daily.totalSteps);
+    if (daily.stepGoal){
+      document.getElementById("today-goal").textContent = "of " + fmtNum(daily.stepGoal) + " goal";
+      var pct = Math.max(0, Math.min(100, (daily.totalSteps / daily.stepGoal) * 100));
+      document.getElementById("today-fill").style.width = pct + "%";
+      document.getElementById("today-pct").textContent = Math.round(pct) + "% of goal";
+    }
+
+    document.getElementById("week-steps").textContent = fmtNum(weekly.totalSteps);
+    var wd = fmtMiles(weekly.totalDistance);
+    if (wd) document.getElementById("week-distance").textContent = wd + " covered";
+
+    var mName = monthly.start ? monthName(monthly.start) : "This Month";
+    document.getElementById("month-label").textContent = mName + "'s Steps";
+    document.getElementById("month-title").textContent = mName + ", Day by Day";
+    document.getElementById("month-steps").textContent = fmtNum(monthly.totalSteps);
+    var md2 = fmtMiles(monthly.totalDistance);
+    if (md2) document.getElementById("month-distance").textContent = md2 + " covered";
+
+    if (device.battery_percent !== undefined && device.battery_percent !== null)
+      document.getElementById("battery").textContent = device.battery_percent + "%";
+    if (device.model)
+      document.getElementById("device-model").textContent = "Fi " + device.model;
+
+    var streaks = profile.step_goal_streaks || {};
+    if (streaks.current_step_goal_streak !== undefined)
+      document.getElementById("streak").textContent = fmtNum(streaks.current_step_goal_streak);
+
+    /* ---------- Last 7 days chart ---------- */
+    var days = (weekly.dailySteps || []).slice(-7);
+    if (days.length){
+      var goal = weekly.stepGoal && days[0] ? (days[0].stepGoal || weekly.stepGoal) : (days[0] && days[0].stepGoal);
+      var maxSteps = 0;
+      days.forEach(function(d){ if (d.totalSteps > maxSteps) maxSteps = d.totalSteps; });
+      var scaleMax = Math.max(goal || 0, maxSteps) * 1.12 || 1;
+
+      var barsEl = document.getElementById("week-bars");
+      var labelsEl = document.getElementById("week-labels");
+      var todayKey = daily.start ? new Date(daily.start).getTime() : null;
+
+      days.forEach(function(d){
+        var col = document.createElement("div");
+        col.className = "bar-col";
+        var val = document.createElement("div");
+        val.className = "bar-val";
+        val.textContent = fmtNum(d.totalSteps);
+        var bar = document.createElement("div");
+        bar.className = "bar" + (todayKey && new Date(d.date).getTime() === todayKey ? " today" : "");
+        bar.style.height = Math.max(2, (d.totalSteps / scaleMax) * 100) + "%";
+        bar.title = fmtNum(d.totalSteps) + " steps";
+        col.appendChild(val);
+        col.appendChild(bar);
+        barsEl.appendChild(col);
+
+        var lab = dayLabel(d.date);
+        var ldiv = document.createElement("div");
+        ldiv.innerHTML = "<span class='dow'>" + lab.dow + "</span>" + lab.md;
+        labelsEl.appendChild(ldiv);
+      });
+
+      if (goal){
+        var gl = document.getElementById("goal-line");
+        gl.style.bottom = ((goal / scaleMax) * 100) + "%";
+        document.getElementById("goal-line-label").textContent = "Goal " + fmtNum(goal);
+      } else {
+        document.getElementById("goal-line").style.display = "none";
+      }
+    }
+
+    /* ---------- Month view ---------- */
+    var allMonthDays = monthly.dailySteps || [];
+    var monthDays = allMonthDays.filter(function(d){
+      if (!pulledAt) return true;
+      return new Date(d.date).getTime() <= pulledAt.getTime();
+    });
+    if (monthDays.length){
+      var best = null;
+      monthDays.forEach(function(d){ if (!best || d.totalSteps > best.totalSteps) best = d; });
+      var mMax = best ? best.totalSteps : 0;
+
+      var grid = document.getElementById("month-grid");
+      monthDays.forEach(function(d){
+        var col = document.createElement("div");
+        col.className = "m-col";
+        var bar = document.createElement("div");
+        bar.className = "m-bar" + (best && d.date === best.date ? " best" : "");
+        bar.style.height = (mMax ? Math.max(3, (d.totalSteps / mMax) * 100) : 3) + "%";
+        var lbl = dayLabel(d.date);
+        bar.title = lbl.dow + " " + lbl.md + " — " + fmtNum(d.totalSteps) + " steps";
+        var dayNum = document.createElement("div");
+        dayNum.className = "m-day";
+        dayNum.textContent = new Intl.DateTimeFormat("en-US",{timeZone:TZ,day:"numeric"}).format(new Date(d.date));
+        col.appendChild(bar);
+        col.appendChild(dayNum);
+        grid.appendChild(col);
+      });
+
+      if (best){
+        var bl = dayLabel(best.date);
+        document.getElementById("month-note").innerHTML =
+          "Best day: <strong>" + bl.dow + " " + bl.md + "</strong> with <strong>" +
+          fmtNum(best.totalSteps) + " steps</strong>.";
+      }
+    }
+
+    /* ---------- Sleep ---------- */
+    var sDay = sleep.daily || {};
+    var sWeek = sleep.weekly || {};
+    document.getElementById("sleep-last").textContent = fmtHoursMin(sDay.sleepSecondsTotal);
+    document.getElementById("nap-last").textContent = fmtHoursMin(sDay.napSecondsTotal);
+    if (sWeek.sleepSecondsTotal !== undefined)
+      document.getElementById("sleep-avg").textContent = fmtHoursMin(sWeek.sleepSecondsTotal / 7);
+    if (sWeek.napSecondsTotal !== undefined)
+      document.getElementById("nap-avg").textContent = fmtHoursMin(sWeek.napSecondsTotal / 7);
+
+    /* ---------- Walks ---------- */
+    var walks = (data.walks || []).filter(function(w){
+      return w.duration_seconds === undefined || w.duration_seconds >= 60;
+    });
+    var list = document.getElementById("walks-list");
+    if (!walks.length){
+      document.getElementById("walks-empty").classList.remove("hidden");
+    } else {
+      walks.forEach(function(w){
+        var li = document.createElement("li");
+        var whenStr = "";
+        if (w.start){
+          var sd = new Date(w.start);
+          whenStr = new Intl.DateTimeFormat("en-US",{
+            timeZone:TZ, weekday:"short", month:"short", day:"numeric",
+            hour:"numeric", minute:"2-digit"
+          }).format(sd);
+        }
+        var parts = ["<span class='walk-when'>" + whenStr + "</span>"];
+        if (w.duration_seconds !== undefined)
+          parts.push("<span class='walk-stat'><strong>" + fmtDuration(w.duration_seconds) + "</strong> walk</span>");
+        var dist = fmtMiles(w.distance);
+        if (dist) parts.push("<span class='walk-stat'><strong>" + dist + "</strong></span>");
+        if (w.total_steps !== undefined)
+          parts.push("<span class='walk-stat'><strong>" + fmtNum(w.total_steps) + "</strong> steps</span>");
+        li.innerHTML = parts.join("");
+        list.appendChild(li);
+      });
+    }
+
+    document.getElementById("content").classList.remove("hidden");
+  }
+})();
+</script>
+</body>
+</html>
