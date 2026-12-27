@@ -199,6 +199,7 @@
   .bar{
     width:72%;margin:0 auto;background:var(--accent);
     border-radius:5px 5px 0 0;min-height:2px;cursor:pointer;
+    transform-origin:50% 100%;
   }
   .bar:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
   .bar.today{box-shadow:inset 0 0 0 2px var(--ink)}
@@ -836,6 +837,39 @@ function setCount(el, val, suffix){
   if (countIO) countIO.observe(el); else runCount(el);
 }
 
+/* ---------------- chart entrance animations ----------------
+   Charts render in their final state by default. Renderers that opt in
+   set a "from" state, then queueChartAnim runs the transition the first
+   time the chart is actually seen: when it scrolls into view, or when
+   its tab becomes active (IntersectionObserver fires on un-hide).
+   Re-renders while on screen (toggles) re-animate immediately.
+   Reduced motion / no IO: final state at once, never a partial chart. */
+const chartPending = new Map();
+const chartIO = ("IntersectionObserver" in window) ? new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (!e.isIntersecting) return;
+    const fn = chartPending.get(e.target);
+    if (fn){ chartPending.delete(e.target); chartIO.unobserve(e.target); fn(false); }
+  });
+}, { threshold: .15 }) : null;
+function chartInView(el){
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight &&
+         r.right > 0 && r.left < window.innerWidth;
+}
+function queueChartAnim(el, startFn){
+  if (!el || typeof startFn !== "function") return;
+  if (REDUCED || !chartIO){ startFn(true); return; }
+  if (chartInView(el)){
+    chartPending.delete(el);
+    chartIO.unobserve(el);
+    requestAnimationFrame(() => requestAnimationFrame(() => startFn(false)));
+    return;
+  }
+  chartPending.set(el, startFn);
+  chartIO.observe(el);
+}
+
 /* ---------------- overview ---------------- */
 function renderOverview(){
   const p = DATA.profile, a = DATA.activity, dev = DATA.device || {};
@@ -860,9 +894,17 @@ function renderOverview(){
     const pct = Math.min(100, d.totalSteps / d.stepGoal * 100);
     $("ovTodaySub").textContent = "of " + fmt(d.stepGoal) + " step goal · " + Math.round(d.totalSteps / d.stepGoal * 100) + "%";
     $("ovProgress").style.width = pct + "%";
-    /* today ring */
+    /* today ring: sweeps from empty to today's progress on first view */
     const C = 2 * Math.PI * 62;
-    $("ringProg").style.strokeDashoffset = (C * (1 - Math.min(1, d.totalSteps / d.stepGoal))).toFixed(1);
+    const ringEl = $("ringProg");
+    const ringTarget = (C * (1 - Math.min(1, d.totalSteps / d.stepGoal))).toFixed(1);
+    ringEl.style.transition = "none";
+    ringEl.style.strokeDashoffset = REDUCED ? ringTarget : C.toFixed(1);
+    queueChartAnim(document.querySelector(".ringwrap"), instant => {
+      if (instant){ ringEl.style.transition = "none"; ringEl.style.strokeDashoffset = ringTarget; return; }
+      ringEl.style.transition = "stroke-dashoffset .9s cubic-bezier(.22,.61,.36,1)";
+      ringEl.style.strokeDashoffset = ringTarget;
+    });
     $("ringPct").textContent = Math.round(d.totalSteps / d.stepGoal * 100) + "%";
     $("ringSub").textContent = fmt(d.totalSteps) + " of " + fmt(d.stepGoal) + " steps today";
   }
@@ -927,8 +969,8 @@ function renderTrend(){
   }
   s += '<line x1="' + padL + '" y1="' + Y(avg).toFixed(1) + '" x2="' + (W - padR) + '" y2="' + Y(avg).toFixed(1) + '" stroke="#b07d1e" stroke-width="1.4" stroke-dasharray="2 4"/>';
   s += '<text x="' + (W - padR) + '" y="' + (Y(avg) + 14).toFixed(1) + '" text-anchor="end" font-size="11" fill="#b07d1e">Avg ' + fmt(avg) + "</text>";
-  s += '<path d="' + area + '" fill="url(#trendGrad)"/>';
-  s += '<path d="' + line + '" fill="none" stroke="' + ACC + '" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>';
+  s += '<path class="trend-area" d="' + area + '" fill="url(#trendGrad)"/>';
+  s += '<path class="trend-line" d="' + line + '" fill="none" stroke="' + ACC + '" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>';
   s += '<circle cx="' + pts[maxI][0].toFixed(1) + '" cy="' + pts[maxI][1].toFixed(1) + '" r="4.5" fill="' + ACC + '" stroke="#fff" stroke-width="2"/>';
   s += '<text x="' + pts[maxI][0].toFixed(1) + '" y="' + (pts[maxI][1] - 10).toFixed(1) + '" text-anchor="middle" font-size="11" font-weight="700" fill="' + ACC + '">Max ' + fmt(maxV) + "</text>";
   if (minI !== maxI){
@@ -939,6 +981,29 @@ function renderTrend(){
   s += '<text x="' + (W - padR) + '" y="' + (H - 8) + '" text-anchor="end" font-size="11" fill="#8a8378">' + dayFmt(days[days.length - 1].date, { month: "short", day: "numeric" }) + "</text>";
   s += "</svg>";
   box.innerHTML = s;
+  /* entrance: line draws in, area fades up */
+  if (!REDUCED){
+    const lineEl = box.querySelector(".trend-line");
+    const areaEl = box.querySelector(".trend-area");
+    let len = 0;
+    try { len = lineEl ? lineEl.getTotalLength() : 0; } catch (e) { len = 0; }
+    if (lineEl && len > 0){
+      lineEl.style.strokeDasharray = len.toFixed(1);
+      lineEl.style.strokeDashoffset = len.toFixed(1);
+      if (areaEl) areaEl.style.opacity = "0";
+      queueChartAnim(box, instant => {
+        if (instant){
+          lineEl.style.transition = "none";
+          lineEl.style.strokeDashoffset = "0";
+          if (areaEl){ areaEl.style.transition = "none"; areaEl.style.opacity = "1"; }
+          return;
+        }
+        lineEl.style.transition = "stroke-dashoffset .9s cubic-bezier(.22,.61,.36,1)";
+        lineEl.style.strokeDashoffset = "0";
+        if (areaEl){ areaEl.style.transition = "opacity .9s ease .15s"; areaEl.style.opacity = "1"; }
+      });
+    }
+  }
 }
 
 /* ---------------- bar chart (Activity) ---------------- */
@@ -985,6 +1050,7 @@ function renderChart(){
   $("goalLabel").textContent = "Goal " + fmtTick(goalVal);
 
   const todayIso = rows.length ? rows[rows.length - 1].iso : null;
+  const barEls = [];
   rows.forEach((r, i) => {
     const v = vals[i];
     const col = document.createElement("div");
@@ -995,6 +1061,8 @@ function renderChart(){
     const bar = document.createElement("div");
     bar.className = "bar" + (r.iso === todayIso ? " today" : "") + (state.highlight === r.iso ? " highlight" : "");
     bar.style.height = Math.max(1.5, v / scaleMax * 100) + "%";
+    if (!REDUCED) bar.style.transform = "scaleY(0)";
+    barEls.push(bar);
     bar.tabIndex = 0;
     const tip = dayFmt(r.iso, { weekday: "short", month: "short", day: "numeric" }) +
       " — " + fmt(r.steps) + " steps" +
@@ -1010,6 +1078,17 @@ function renderChart(){
     else lab.textContent = (i % 3 === 0 || i === rows.length - 1) ? dayFmt(r.iso, { day: "numeric" }) : "";
     labelsEl.appendChild(lab);
   });
+  /* entrance: bars grow up from the baseline, staggered */
+  if (barEls.length){
+    queueChartAnim(barsEl, instant => {
+      barEls.forEach((b, i) => {
+        if (instant){ b.style.transition = "none"; b.style.transform = ""; return; }
+        b.style.transition = "transform .7s cubic-bezier(.22,.61,.36,1)";
+        b.style.transitionDelay = (i * 35) + "ms";
+        b.style.transform = "scaleY(1)";
+      });
+    });
+  }
 }
 
 /* ---------------- tooltip (bars + heatmap cells) ---------------- */
@@ -1095,6 +1174,24 @@ function renderHeatmap(){
     }
     grid.appendChild(cell);
   }
+  /* entrance: cells fade/pop in along a diagonal wave */
+  const heatCells = Array.from(grid.children);
+  if (!REDUCED) heatCells.forEach(c => {
+    if (c.classList.contains("out")) return;
+    c.style.opacity = "0";
+    c.style.transform = "scale(.55)";
+  });
+  queueChartAnim(grid, instant => {
+    heatCells.forEach((c, i) => {
+      if (c.classList.contains("out")) return;
+      if (instant){ c.style.transition = "none"; c.style.opacity = ""; c.style.transform = ""; return; }
+      const row = Math.floor(i / 7), col = i % 7;
+      c.style.transition = "opacity .45s ease, transform .55s cubic-bezier(.22,.61,.36,1)";
+      c.style.transitionDelay = ((row + col) * 30) + "ms";
+      c.style.opacity = "1";
+      c.style.transform = "scale(1)";
+    });
+  });
 }
 
 /* ---------------- health: sleep + donut ---------------- */
@@ -1130,6 +1227,24 @@ function renderDonut(){
   });
   $("donutSvg").innerHTML = '<svg width="176" height="176" viewBox="0 0 176 176" role="img" aria-label="Donut chart of sleep, naps and awake time">' +
     '<g transform="rotate(-90 88 88)">' + circles + "</g></svg>";
+  /* entrance: each segment sweeps in from its start point, staggered */
+  const segEls = Array.from($("donutSvg").querySelectorAll("circle"));
+  segEls.forEach(c => {
+    c.dataset.finalDash = c.getAttribute("stroke-dasharray") || "";
+    if (!REDUCED) c.style.strokeDasharray = "0 " + C.toFixed(1);
+  });
+  if (segEls.length){
+    queueChartAnim($("donutSvg"), instant => {
+      segEls.forEach((c, i) => {
+        const fin = c.dataset.finalDash;
+        if (!fin) return;
+        if (instant){ c.style.transition = "none"; c.style.strokeDasharray = fin; return; }
+        c.style.transition = "stroke-dasharray .8s cubic-bezier(.22,.61,.36,1)";
+        c.style.transitionDelay = (i * 120) + "ms";
+        c.style.strokeDasharray = fin;
+      });
+    });
+  }
   $("donutBig").textContent = durStr(rest);
   $("donutSmall").textContent = v.sub === "last night" ? "total rest" : "avg rest per day";
   const legend = $("donutLegend");
@@ -1200,6 +1315,7 @@ function renderWeekday(){
     : "Average steps by weekday";
   const box = $("wdChart");
   box.innerHTML = "";
+  const wdFills = [];
   names.forEach((name, i) => {
     const row = document.createElement("div");
     row.className = "wd-row";
@@ -1210,7 +1326,10 @@ function renderWeekday(){
     track.className = "wd-track";
     const fill = document.createElement("div");
     fill.className = "wd-fill" + (i === topI && maxAvg > 0 ? " top" : "");
-    fill.style.width = maxAvg > 0 ? (avgs[i] / maxAvg * 100) + "%" : "0%";
+    const targetW = maxAvg > 0 ? (avgs[i] / maxAvg * 100) : 0;
+    fill.dataset.w = targetW;
+    fill.style.width = REDUCED ? targetW + "%" : "0%";
+    wdFills.push(fill);
     track.appendChild(fill);
     const val = document.createElement("div");
     val.className = "wd-val";
@@ -1218,6 +1337,18 @@ function renderWeekday(){
     row.appendChild(lab); row.appendChild(track); row.appendChild(val);
     box.appendChild(row);
   });
+  /* entrance: bars extend from zero to their real width, staggered */
+  if (wdFills.length){
+    queueChartAnim(box, instant => {
+      wdFills.forEach((f, i) => {
+        const w = (parseFloat(f.dataset.w) || 0) + "%";
+        if (instant){ f.style.transition = "none"; f.style.width = w; return; }
+        f.style.transition = "width .8s cubic-bezier(.22,.61,.36,1)";
+        f.style.transitionDelay = (i * 60) + "ms";
+        f.style.width = w;
+      });
+    });
+  }
 }
 function renderHabits(){
   const p = DATA.profile || {};
