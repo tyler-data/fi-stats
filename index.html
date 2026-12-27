@@ -49,6 +49,7 @@
   .tab[data-tab="health"][aria-selected="true"]{border-bottom-color:#6d4a7a}
   .tab[data-tab="habits"][aria-selected="true"]{border-bottom-color:#b07d1e}
   .tab[data-tab="walks"][aria-selected="true"]{border-bottom-color:#3e7d4e}
+  .tab[data-tab="records"][aria-selected="true"]{border-bottom-color:#b23a48}
 
   /* ---------- panels: one accent + a soft wash each ---------- */
   .panel{
@@ -60,15 +61,16 @@
     border-radius:20px;
     padding:22px;
   }
-  .panel[data-panel="overview"]{--accent:#14524e;--wash:rgba(20,82,78,.06);--washb:rgba(20,82,78,.16)}
-  .panel[data-panel="activity"]{--accent:#c2571f;--wash:rgba(194,87,31,.055);--washb:rgba(194,87,31,.17)}
-  .panel[data-panel="health"]{--accent:#6d4a7a;--wash:rgba(109,74,122,.06);--washb:rgba(109,74,122,.17)}
-  .panel[data-panel="habits"]{--accent:#b07d1e;--wash:rgba(176,125,30,.07);--washb:rgba(176,125,30,.18)}
-  .panel[data-panel="walks"]{--accent:#3e7d4e;--wash:rgba(62,125,78,.055);--washb:rgba(62,125,78,.17)}
+  .panel[data-panel="overview"]{--accent:#14524e;--wash:rgba(20,82,78,.09);--washb:rgba(20,82,78,.2)}
+  .panel[data-panel="activity"]{--accent:#c2571f;--wash:rgba(194,87,31,.08);--washb:rgba(194,87,31,.2)}
+  .panel[data-panel="health"]{--accent:#6d4a7a;--wash:rgba(109,74,122,.085);--washb:rgba(109,74,122,.2)}
+  .panel[data-panel="habits"]{--accent:#b07d1e;--wash:rgba(176,125,30,.095);--washb:rgba(176,125,30,.21)}
+  .panel[data-panel="walks"]{--accent:#3e7d4e;--wash:rgba(62,125,78,.08);--washb:rgba(62,125,78,.2)}
+  .panel[data-panel="records"]{--accent:#b23a48;--wash:rgba(178,58,72,.07);--washb:rgba(178,58,72,.18)}
   .panel[hidden]{display:none}
 
   .panel h2{
-    font-size:1.05rem;font-weight:700;color:var(--accent);
+    font-size:1.12rem;font-weight:700;color:var(--accent);
     margin:26px 0 12px;padding-bottom:7px;position:relative;
   }
   .panel h2:first-child{margin-top:0}
@@ -370,6 +372,65 @@
     .reveal{opacity:1;transform:none;transition:none}
   }
 
+
+  /* ---------- heading icons ---------- */
+  .panel h2 .hicon{
+    width:19px;height:19px;vertical-align:-3px;margin-right:8px;
+  }
+
+  /* ---------- month summary band (Overview) ---------- */
+  .month-band{
+    margin-top:14px;border-radius:16px;padding:20px 22px;color:#fdf6ec;
+    background:
+      radial-gradient(380px 190px at 92% -20%, rgba(233,161,59,.55), rgba(233,161,59,0) 62%),
+      linear-gradient(120deg,#6e2a10 0%,#c2571f 55%,#e08a2e 100%);
+    box-shadow:0 10px 26px rgba(110,42,16,.3);
+  }
+  .band-title{
+    font-size:.78rem;font-weight:700;letter-spacing:.09em;
+    text-transform:uppercase;opacity:.88;margin-bottom:14px;
+  }
+  .band-grid{
+    display:grid;gap:14px;
+    grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+  }
+  .band-stat .b-value{font-size:2.15rem;font-weight:800;line-height:1.05}
+  .band-stat .b-label{
+    font-size:.74rem;font-weight:600;letter-spacing:.07em;
+    text-transform:uppercase;opacity:.88;margin-top:5px;
+  }
+
+  /* ---------- goal pace (Overview) ---------- */
+  .pace-progress{margin:12px 0 16px}
+  .pace-row{
+    display:grid;grid-template-columns:104px 1fr 92px;
+    align-items:center;gap:10px;margin:8px 0;
+  }
+  .pace-lab{font-weight:600;font-size:.88rem}
+  .pace-track{background:#f1ebdd;border-radius:99px;height:14px;overflow:hidden}
+  .pace-fill{height:100%;border-radius:99px;width:0}
+  .pace-fill.actual{background:var(--accent)}
+  .pace-fill.needed{
+    background:repeating-linear-gradient(45deg,#e9a13b,#e9a13b 6px,#cf8c26 6px,#cf8c26 12px);
+  }
+  .pace-val{font-size:.85rem;color:var(--muted);text-align:right;white-space:nowrap}
+  @media (max-width:600px){
+    .pace-row{grid-template-columns:86px 1fr 72px}
+    .month-band{padding:17px}
+  }
+
+  /* ---------- records board ---------- */
+  .rec-icon{
+    width:36px;height:36px;border-radius:10px;
+    background:var(--wash);border:1px solid var(--washb);
+    display:flex;align-items:center;justify-content:center;
+    color:var(--accent);margin-bottom:11px;
+  }
+  .rec-icon svg{width:20px;height:20px}
+  .card.rec .value{font-size:2.45rem}
+  .fun-card p{margin-bottom:10px;max-width:68ch}
+  .fun-card p:last-child{margin-bottom:0}
+
   /* ---------- error / footer ---------- */
   .error-card{
     background:#fff;border:1px solid var(--card-border);border-radius:14px;
@@ -405,6 +466,7 @@
     <button class="tab" role="tab" id="tab-health" data-tab="health" aria-controls="panel-health" aria-selected="false" tabindex="-1">Health</button>
     <button class="tab" role="tab" id="tab-habits" data-tab="habits" aria-controls="panel-habits" aria-selected="false" tabindex="-1">Habits</button>
     <button class="tab" role="tab" id="tab-walks" data-tab="walks" aria-controls="panel-walks" aria-selected="false" tabindex="-1">Walks</button>
+    <button class="tab" role="tab" id="tab-records" data-tab="records" aria-controls="panel-records" aria-selected="false" tabindex="-1">Records</button>
   </div>
 
   <div id="errorBox" class="error-card" hidden>
@@ -466,7 +528,35 @@
         </div>
       </div>
 
-      <h2>About Kona</h2>
+      <div class="month-band reveal">
+        <div class="band-title" id="bandMonth">This month so far</div>
+        <div class="band-grid">
+          <div class="band-stat"><div class="b-value" id="bandSteps">—</div><div class="b-label">Steps this month</div></div>
+          <div class="band-stat"><div class="b-value" id="bandMiles">—</div><div class="b-label">Distance covered</div></div>
+          <div class="band-stat"><div class="b-value" id="bandAvg">—</div><div class="b-label">Avg steps / day</div></div>
+          <div class="band-stat"><div class="b-value" id="bandSleep">—</div><div class="b-label">Avg sleep / night</div></div>
+        </div>
+      </div>
+
+      <h2><svg class="hicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>Goal pace</h2>
+      <div class="chart-card stack reveal">
+        <div class="view-title" id="paceTitle">Monthly goal</div>
+        <div class="view-note" id="paceNote"></div>
+        <div class="progress pace-progress"><div id="paceBar" style="width:0%"></div></div>
+        <div class="pace-row">
+          <span class="pace-lab">Current pace</span>
+          <div class="pace-track"><div class="pace-fill actual" id="paceActual"></div></div>
+          <span class="pace-val" id="paceActualVal"></span>
+        </div>
+        <div class="pace-row">
+          <span class="pace-lab">Needed pace</span>
+          <div class="pace-track"><div class="pace-fill needed" id="paceNeeded"></div></div>
+          <span class="pace-val" id="paceNeededVal"></span>
+        </div>
+        <div class="legend" id="paceLegend"></div>
+      </div>
+
+      <h2><svg class="hicon" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M12 12.6c3.2 0 6 2.6 6 5.1 0 1.8-1.4 2.8-3.1 2.8-1.1 0-1.9-.5-2.9-.5s-1.8.5-2.9.5c-1.7 0-3.1-1-3.1-2.8 0-2.5 2.8-5.1 6-5.1z"/><circle cx="5.2" cy="10.6" r="1.6"/><circle cx="8.6" cy="6.9" r="1.85"/><circle cx="15.4" cy="6.9" r="1.85"/><circle cx="18.8" cy="10.6" r="1.6"/></svg>About Kona</h2>
       <div class="about-card reveal">
         <p>Kona is a 7-year-old Shiba Inu who lives in New York with Tyler — and, let's be honest, runs the household. True to his breed, he's independent, stubborn, and more than a little dramatic, with strong opinions about walks, meals, and exactly whose chair that is.</p>
         <p>His Fi Series 3+ collar tracks his steps and sleep around the clock, and the numbers confirm what anyone who has met him already knows: a step champion by day, and an absolutely professional napper the rest of the time.</p>
@@ -487,13 +577,13 @@
 
     <!-- ============ ACTIVITY ============ -->
     <section class="panel" data-panel="activity" id="panel-activity" role="tabpanel" aria-labelledby="tab-activity" hidden>
-      <h2>30-day trend</h2>
+      <h2><svg class="hicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>30-day trend</h2>
       <div class="chart-card stack reveal">
         <div id="trendChart"></div>
         <div class="legend">Daily steps across the month so far, with the daily goal (dashed) and average (dotted) marked.</div>
       </div>
 
-      <h2>Daily activity</h2>
+      <h2><svg class="hicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Daily activity</h2>
       <div class="controls">
         <div>
           <span class="ctl-label">Range</span>
@@ -523,7 +613,7 @@
         <div class="legend">Bars show each day against Kona's daily step goal (dashed line). Today is outlined. Hover or tap a bar for details.</div>
       </div>
 
-      <h2>Month at a glance</h2>
+      <h2><svg class="hicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Month at a glance</h2>
       <div class="chart-card reveal">
         <div class="heat-head">
           <div class="heat-title" id="heatMonth">This month</div>
@@ -539,7 +629,7 @@
 
     <!-- ============ HEALTH ============ -->
     <section class="panel" data-panel="health" id="panel-health" role="tabpanel" aria-labelledby="tab-health" hidden>
-      <h2>Sleep &amp; rest</h2>
+      <h2><svg class="hicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>Sleep &amp; rest</h2>
       <div class="controls">
         <div>
           <span class="ctl-label">Period</span>
@@ -580,7 +670,7 @@
         </div>
       </div>
 
-      <h2>Rest totals</h2>
+      <h2><svg class="hicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>Rest totals</h2>
       <div class="grid reveal">
         <div class="card">
           <div class="label">Total rest this week</div>
@@ -609,7 +699,7 @@
         </div>
       </div>
 
-      <h2>Body &amp; collar</h2>
+      <h2><svg class="hicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>Body &amp; collar</h2>
       <div class="grid reveal">
         <div class="card">
           <div class="label">Weight</div>
@@ -636,7 +726,7 @@
 
     <!-- ============ HABITS ============ -->
     <section class="panel" data-panel="habits" id="panel-habits" role="tabpanel" aria-labelledby="tab-habits" hidden>
-      <h2>Streaks &amp; goals</h2>
+      <h2><svg class="hicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.5c-3.9 0-7-2.9-7-6.6 0-2.3 1.2-4.3 2.4-6 .4 1 1.1 1.8 2 2.3-.3-2.6.1-5.8 2.8-8.7-.3 3 1 4.7 2.3 6.3 1.2 1.5 2.1 3 2.1 5.1 0 3.7-3.1 6.6-7 6.6z"/></svg>Streaks &amp; goals</h2>
       <div class="grid reveal">
         <div class="card">
           <div class="label">Current streak</div>
@@ -660,7 +750,7 @@
         </div>
       </div>
 
-      <h2>Patterns</h2>
+      <h2><svg class="hicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>Patterns</h2>
       <div class="chart-card stack reveal">
         <div class="wd-head" id="wdHeadline">Average steps by weekday</div>
         <div id="wdChart"></div>
@@ -682,7 +772,7 @@
 
     <!-- ============ WALKS ============ -->
     <section class="panel" data-panel="walks" id="panel-walks" role="tabpanel" aria-labelledby="tab-walks" hidden>
-      <h2>Walk totals</h2>
+      <h2><svg class="hicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>Walk totals</h2>
       <div class="grid reveal">
         <div class="card">
           <div class="label">Walks recorded</div>
@@ -706,7 +796,7 @@
         </div>
       </div>
 
-      <h2>Walk log</h2>
+      <h2><svg class="hicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>Walk log</h2>
       <div class="controls">
         <div>
           <span class="ctl-label">Show</span>
@@ -718,6 +808,68 @@
         </div>
       </div>
       <div class="walk-list reveal" id="walkList"></div>
+    </section>
+
+    <!-- ============ RECORDS ============ -->
+    <section class="panel" data-panel="records" id="panel-records" role="tabpanel" aria-labelledby="tab-records" hidden>
+      <h2><svg class="hicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v6a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2.8 1.7 4.7 4.3 5.2"/><path d="M17 6h3a1 1 0 0 1 1 1c0 2.8-1.7 4.7-4.3 5.2"/></svg>Records board</h2>
+      <div class="grid reveal" id="recordsGrid">
+        <div class="card rec">
+          <div class="rec-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v6a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2.8 1.7 4.7 4.3 5.2"/><path d="M17 6h3a1 1 0 0 1 1 1c0 2.8-1.7 4.7-4.3 5.2"/></svg></div>
+          <div class="label">Best day this month</div>
+          <div class="value" id="recBestMonth">—</div>
+          <div class="sub" id="recBestMonthSub"></div>
+        </div>
+        <div class="card rec">
+          <div class="rec-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v6a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2.8 1.7 4.7 4.3 5.2"/><path d="M17 6h3a1 1 0 0 1 1 1c0 2.8-1.7 4.7-4.3 5.2"/></svg></div>
+          <div class="label">Best day this week</div>
+          <div class="value" id="recBestWeek">—</div>
+          <div class="sub" id="recBestWeekSub"></div>
+        </div>
+        <div class="card rec">
+          <div class="rec-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div>
+          <div class="label">Most steps in a week</div>
+          <div class="value" id="recWeekTotal">—</div>
+          <div class="sub" id="recWeekTotalSub"></div>
+        </div>
+        <div class="card rec">
+          <div class="rec-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></div>
+          <div class="label">Biggest day vs goal</div>
+          <div class="value" id="recGoalPct">—</div>
+          <div class="sub" id="recGoalPctSub"></div>
+        </div>
+        <div class="card rec">
+          <div class="rec-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="8.5 12.3 11 14.8 15.8 9.8"/></svg></div>
+          <div class="label">Days over goal this month</div>
+          <div class="value" id="recDaysOver">—</div>
+          <div class="sub" id="recDaysOverSub"></div>
+        </div>
+        <div class="card rec">
+          <div class="rec-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg></div>
+          <div class="label">Distance this month</div>
+          <div class="value" id="recDistance">—</div>
+          <div class="sub" id="recDistanceSub"></div>
+        </div>
+        <div class="card rec">
+          <div class="rec-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></div>
+          <div class="label">Rest this month</div>
+          <div class="value" id="recRest">—</div>
+          <div class="sub" id="recRestSub"></div>
+        </div>
+        <div class="card rec">
+          <div class="rec-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.5c-3.9 0-7-2.9-7-6.6 0-2.3 1.2-4.3 2.4-6 .4 1 1.1 1.8 2 2.3-.3-2.6.1-5.8 2.8-8.7-.3 3 1 4.7 2.3 6.3 1.2 1.5 2.1 3 2.1 5.1 0 3.7-3.1 6.6-7 6.6z"/></svg></div>
+          <div class="label">Goal streak</div>
+          <div class="value" id="recStreak">—</div>
+          <div class="sub" id="recStreakSub"></div>
+        </div>
+      </div>
+
+      <h2><svg class="hicon" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M12 12.6c3.2 0 6 2.6 6 5.1 0 1.8-1.4 2.8-3.1 2.8-1.1 0-1.9-.5-2.9-.5s-1.8.5-2.9.5c-1.7 0-3.1-1-3.1-2.8 0-2.5 2.8-5.1 6-5.1z"/><circle cx="5.2" cy="10.6" r="1.6"/><circle cx="8.6" cy="6.9" r="1.85"/><circle cx="15.4" cy="6.9" r="1.85"/><circle cx="18.8" cy="10.6" r="1.6"/></svg>By the numbers</h2>
+      <div class="about-card fun-card reveal">
+        <p id="funMiles"></p>
+        <p id="funAvg"></p>
+        <p id="funRest"></p>
+      </div>
     </section>
 
   </main>
@@ -1379,7 +1531,7 @@ function renderHabits(){
   const streaks = p.step_goal_streaks || {};
   const dayWord = n => n === 1 ? " day" : " days";
   $("hbStreak").textContent = streaks.current_step_goal_streak != null ? streaks.current_step_goal_streak + dayWord(streaks.current_step_goal_streak) : "—";
-  $("hbLongest").textContent = streaks.longest_step_goal_streak != null ? streaks.longest_step_goal_streak + dayWord(streaks.longest_step_goal_streak) : "—";
+  $("hbLongest").textContent = streaks.longest_step_goal_streak ? streaks.longest_step_goal_streak + dayWord(streaks.longest_step_goal_streak) : "—";
 
   const mDays = pastDays(DATA.activity.monthly || {});
   const hits = mDays.filter(d => d.stepGoal && d.totalSteps >= d.stepGoal).length;
@@ -1424,6 +1576,149 @@ function renderHabits(){
       activateTab("activity", false);
       $("plot").scrollIntoView({ behavior: "smooth", block: "center" });
     };
+  }
+}
+
+/* ---------------- month summary band (Overview) ---------------- */
+function renderMonthBand(){
+  const mo = DATA.activity.monthly || {};
+  const sMo = (DATA.sleep || {}).monthly || {};
+  const elapsed = Math.max(1, pastDays(mo).length);
+  if (mo.start) $("bandMonth").textContent = dayFmt(mo.start, { month: "long" }) + " so far";
+  setCount($("bandSteps"), mo.totalSteps, "");
+  $("bandMiles").textContent = mo.totalDistance != null ? (mo.totalDistance / M_PER_MILE).toFixed(1) + " mi" : "—";
+  $("bandAvg").textContent = mo.totalSteps != null ? fmt(mo.totalSteps / elapsed) : "—";
+  $("bandSleep").textContent = sMo.sleepSecondsTotal != null ? durStr(sMo.sleepSecondsTotal / elapsed) : "—";
+}
+
+/* ---------------- goal pace (Overview) ---------------- */
+function renderPace(){
+  const mo = DATA.activity.monthly || {};
+  const goal = mo.stepGoal || 0, total = mo.totalSteps || 0;
+  const elapsed = Math.max(1, pastDays(mo).length);
+  const startD = mo.start ? new Date(mo.start) : new Date(DATA.pulled_at);
+  const dim = (mo.dailySteps || []).length ||
+    new Date(Date.UTC(startD.getUTCFullYear(), startD.getUTCMonth() + 1, 0)).getUTCDate();
+  const remaining = Math.max(0, dim - elapsed);
+  const monthName = dayFmt(startD.toISOString(), { month: "long" });
+  $("paceTitle").textContent = monthName + " goal";
+  if (!goal){
+    $("paceNote").textContent = "No monthly step goal on record.";
+    return;
+  }
+  const pct = Math.min(100, total / goal * 100);
+  const avg = total / elapsed;
+  const needed = remaining > 0 ? Math.max(0, (goal - total) / remaining) : 0;
+  const scale = Math.max(avg, needed, 1);
+  const actualW = (avg / scale * 100), neededW = (needed / scale * 100);
+  $("paceNote").textContent = fmt(total) + " of " + fmt(goal) + " steps · " + Math.round(total / goal * 100) + "% there";
+  $("paceBar").style.width = pct + "%";
+  $("paceActual").style.width = actualW + "%";
+  $("paceNeeded").style.width = neededW + "%";
+  $("paceActualVal").textContent = fmt(avg) + " /day";
+  $("paceNeededVal").textContent = total >= goal ? "Goal reached" : fmt(needed) + " /day";
+  $("paceLegend").textContent = elapsed + (elapsed === 1 ? " day" : " days") + " in, " +
+    remaining + (remaining === 1 ? " day" : " days") + " to go. " +
+    (total >= goal ? "Kona has already hit this month's goal."
+      : needed <= avg ? "At his current pace, Kona is on track to hit the goal."
+      : "Kona needs to pick it up a little to hit the goal.");
+  /* entrance: goal bar sweeps, then pace bars extend (WAAPI) */
+  registerChart("pace", "overview", $("paceBar"), () => {
+    $("paceBar").animate([
+      { width: "0%" },
+      { width: pct + "%" }
+    ], { duration: 900, easing: EASE });
+    $("paceActual").animate([
+      { width: "0%" },
+      { width: actualW + "%" }
+    ], { duration: 800, delay: 120, easing: EASE });
+    $("paceNeeded").animate([
+      { width: "0%" },
+      { width: neededW + "%" }
+    ], { duration: 800, delay: 240, easing: EASE });
+  });
+}
+
+/* ---------------- records board ---------------- */
+function renderRecords(){
+  const p = DATA.profile || {}, a = DATA.activity || {};
+  const mo = a.monthly || {}, wk = a.weekly || {};
+  const sMo = (DATA.sleep || {}).monthly || {};
+  const mDays = pastDays(mo), wDays = pastDays(wk);
+  const goal = dailyGoal();
+  const monthName = mo.start ? dayFmt(mo.start, { month: "long" }) : "This month";
+
+  let best = null;
+  mDays.forEach(d => { if (!best || (d.totalSteps || 0) > (best.totalSteps || 0)) best = d; });
+  if (best){
+    $("recBestMonth").textContent = fmt(best.totalSteps);
+    $("recBestMonthSub").textContent = dayFmt(best.date, { weekday: "short", month: "short", day: "numeric" });
+    const g = best.stepGoal || goal;
+    if (g){
+      $("recGoalPct").textContent = Math.round((best.totalSteps || 0) / g * 100) + "%";
+      $("recGoalPctSub").textContent = dayFmt(best.date, { month: "short", day: "numeric" }) +
+        " · " + fmt(best.totalSteps) + " steps vs a " + fmt(g) + " goal";
+    }
+  }
+  let bestW = null;
+  wDays.forEach(d => { if (!bestW || (d.totalSteps || 0) > (bestW.totalSteps || 0)) bestW = d; });
+  if (bestW){
+    $("recBestWeek").textContent = fmt(bestW.totalSteps);
+    $("recBestWeekSub").textContent = dayFmt(bestW.date, { weekday: "short", month: "short", day: "numeric" });
+  }
+  if (wk.totalSteps != null){
+    $("recWeekTotal").textContent = fmt(wk.totalSteps);
+    $("recWeekTotalSub").textContent = (wk.start && wk.end)
+      ? dayFmt(wk.start, { month: "short", day: "numeric" }) + " – " + dayFmt(wk.end, { month: "short", day: "numeric" })
+      : "This week";
+  }
+  const over = mDays.filter(d => {
+    const g = d.stepGoal || goal;
+    return g && (d.totalSteps || 0) >= g;
+  }).length;
+  $("recDaysOver").textContent = mDays.length ? over : "—";
+  $("recDaysOverSub").textContent = mDays.length ? "of " + mDays.length + " days so far in " + monthName : "";
+  if (mo.totalDistance != null){
+    $("recDistance").textContent = (mo.totalDistance / M_PER_MILE).toFixed(1) + " mi";
+    $("recDistanceSub").textContent = "Covered in " + monthName;
+  }
+  if (sMo.restSecondsTotal != null){
+    $("recRest").textContent = fmt(Math.round(sMo.restSecondsTotal / 3600)) + " hrs";
+    $("recRestSub").textContent = "Sleep + naps in " + monthName;
+  }
+  const streaks = p.step_goal_streaks || {};
+  const cur = streaks.current_step_goal_streak, lng = streaks.longest_step_goal_streak;
+  if (cur != null){
+    $("recStreak").textContent = cur + (cur === 1 ? " day" : " days");
+    $("recStreakSub").textContent = (lng != null && lng > cur)
+      ? "Current streak · longest " + lng + (lng === 1 ? " day" : " days")
+      : "Current goal streak";
+  }
+
+  /* fun equivalents — every figure shown with its math, from the pull */
+  const elapsed = Math.max(1, mDays.length);
+  if (mo.totalDistance != null)
+    $("funMiles").innerHTML = "Distance: <strong>" + fmt(mo.totalDistance) + " m ÷ 1,609 = " +
+      (mo.totalDistance / M_PER_MILE).toFixed(1) + " miles</strong> covered in " + monthName + ".";
+  if (mo.totalSteps != null)
+    $("funAvg").innerHTML = "Pace: <strong>" + fmt(mo.totalSteps) + " steps ÷ " + elapsed + " days = " +
+      fmt(mo.totalSteps / elapsed) + " steps a day</strong>, on average.";
+  if (sMo.restSecondsTotal != null)
+    $("funRest").innerHTML = "Rest: <strong>" + fmt(sMo.restSecondsTotal) + " seconds ÷ 86,400 = " +
+      (sMo.restSecondsTotal / DAY_SEC).toFixed(1) + " full days</strong> spent resting in " + monthName +
+      " — professional napper, confirmed.";
+
+  /* entrance: record cards rise in, staggered (WAAPI, replays per tab) */
+  const cards = Array.from(document.querySelectorAll("#panel-records .rec"));
+  if (cards.length){
+    registerChart("records", "records", $("recordsGrid"), () => {
+      cards.forEach((c, i) => {
+        c.animate([
+          { opacity: 0, transform: "translateY(14px) scale(.97)" },
+          { opacity: 1, transform: "translateY(0) scale(1)" }
+        ], { duration: 550, delay: Math.min(i * 70, 560), easing: EASE });
+      });
+    });
   }
 }
 
@@ -1542,6 +1837,9 @@ fetch("./kona-stats.json", { cache: "no-store" })
     renderHealth();
     renderHabits();
     renderWalks();
+    renderMonthBand();
+    renderPace();
+    renderRecords();
     $("content").hidden = false;
     replayPanelCharts(activePanel);
   })
