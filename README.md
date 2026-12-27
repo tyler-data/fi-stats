@@ -1,7 +1,7 @@
 # fi-stats
 
 Pulls Kona's Fi collar stats from Fi's API and writes them to a local JSON
-file that my personal website can consume.
+file that Tyler's personal website can consume.
 
 ## What it does
 
@@ -18,6 +18,19 @@ named Kona, and fetches:
 Output lands in **`kona-stats.json`** in this directory, with a `pulled_at`
 UTC timestamp. Fields the API didn't return are left out rather than filled
 in with guesses.
+
+## How it flows
+
+```mermaid
+flowchart LR
+    A["Fi Series 3+ collar<br/>(on Kona)"] --> B["Fi cloud"]
+    B --> C["GitHub Actions<br/>every 6 hours + on demand"]
+    S["Repo secrets<br/>FI_EMAIL / FI_PASSWORD"] -.-> C
+    C --> D["pull_fi_stats.py<br/>login + GraphQL queries<br/>activity stats only, no location"]
+    D --> E["kona-stats.json<br/>committed back to this repo"]
+    E --> F["Kona's page<br/>tyler-data.github.io/fi-stats"]
+    E --> G["Summary card on Tyler's site<br/>tyler-data.github.io/Site"]
+```
 
 ## Privacy rule
 
