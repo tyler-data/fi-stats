@@ -1,0 +1,7 @@
+# Credentials — never commit
+.env
+
+# Local session/state files (if a future version caches the Fi session)
+*.session
+.fi-session*
+__pycache__/

@@ -1,0 +1,515 @@
+#!/usr/bin/env python3
+"""Pull Kona's Fi collar stats into kona-stats.json.
+
+Uses Fi's *unofficial*, undocumented GraphQL API (the same one the Fi mobile
+app uses). There is no official Fi API or data export. Query shapes and auth
+handling here are copied/adapted from these open-source projects:
+
+  - sbabcock23/pytryfi        (pytryfi/const.py, pytryfi/common/query.py,
+                               pytryfi/__init__.py login)
+  - sbabcock23/hass-tryfi     (custom_components/tryfi/client/queries.py,
+                               custom_components/tryfi/client/client.py)
+  - alexoneill/pyficollar     (pyficollar/queries.py, pyficollar/const.py,
+                               pyficollar/transport.py)
+
+PRIVACY RULE: this script never queries or stores location data — no GPS
+coordinates, no addresses, no live location, no walk routes/polylines.
+Several upstream fragments DO contain location fields (base positions,
+ongoing-activity positions, walk map paths); they are deliberately trimmed
+out of every query below.
+
+Credentials come from a .env file next to this script (FI_EMAIL / FI_PASSWORD).
+They are never hardcoded, never printed, and never written to the output JSON.
+
+Usage:  python3 pull_fi_stats.py
+Output: kona-stats.json in this directory.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from datetime import date, datetime, timezone
+from pathlib import Path
+
+import requests
+
+HERE = Path(__file__).resolve().parent
+ENV_PATH = HERE / ".env"
+OUT_PATH = HERE / "kona-stats.json"
+
+API_BASE = "https://api.tryfi.com"  # pytryfi/pytryfi/const.py: API_HOST_URL_BASE
+LOGIN_URL = API_BASE + "/auth/login"  # pytryfi const.py: API_LOGIN
+GRAPHQL_URL = API_BASE + "/graphql"  # pytryfi const.py: API_GRAPHQL
+
+TIMEOUT = 30  # hass-tryfi client.py uses a 30s timeout for the same reason
+
+# Headers mirroring the Fi iOS client, from pyficollar/pyficollar/const.py
+# (DEFAULT_HEADERS). The X-Api-Key is the Fi app's own published client key,
+# as shipped in pyficollar's source — it is not a user credential.
+GRAPHQL_HEADERS = {
+    "Content-Type": "application/json",
+    "Accept": "*/*",
+    "X-Api-Key": "3d5be34970274eebb103e5e9987e739e",
+    "apollographql-client-name": "com.barkinglabs.fi-apollo-ios",
+    "apollographql-client-version": "3.142.0-20656",
+    "X-Locale-Region": "en_US",
+}
+
+TARGET_PET_NAME = "kona"
+MAX_WALKS = 10
+
+# --------------------------------------------------------------------------
+# GraphQL documents.
+#
+# Each is the upstream operation with location-bearing fields trimmed out
+# (see the privacy rule above). Sources are cited per query.
+# --------------------------------------------------------------------------
+
+# Pet discovery. Source: pytryfi common/query.py getHouseHolds(), which
+# composes QUERY_CURRENT_USER_FULL_DETAIL + UserFullDetails/PetProfile
+# fragments from pytryfi/const.py. Trims vs. upstream: the `bases` field is
+# dropped entirely (BaseDetails carries base GPS positions), BasePetProfile
+# loses `homeCityState` and `photos`, and the device fragment is pyficollar's
+# DeviceApiModel (pyficollar/queries.py) trimmed to model + powerState so we
+# get batteryPercent.
+QUERY_PETS = """
+query {
+  currentUser {
+    ...UserFullDetails
+  }
+}
+fragment UserDetails on User {
+  __typename
+  id
+}
+fragment UserFullDetails on User {
+  __typename
+  ...UserDetails
+  userHouseholds {
+    __typename
+    household {
+      __typename
+      pets {
+        __typename
+        ...PetProfile
+      }
+    }
+  }
+}
+fragment BasePetProfile on BasePet {
+  __typename
+  id
+  name
+  yearOfBirth
+  monthOfBirth
+  dayOfBirth
+  gender
+  species
+  weight
+  isPurebred
+  breed {
+    __typename
+    ...BreedDetails
+  }
+  stepActivityInfo {
+    __typename
+    currentStepGoalStreak
+    longestStepGoalStreak
+  }
+}
+fragment BreedDetails on Breed {
+  __typename
+  id
+  name
+}
+fragment PetProfile on Pet {
+  __typename
+  ...BasePetProfile
+  device {
+    __typename
+    moduleId
+    model: currentCollarModelLongName
+    powerState {
+      __typename
+      batteryPercent
+      hasPowerSupply
+    }
+  }
+}
+"""
+
+# Activity summaries (steps / distance / step goal) for DAILY, WEEKLY and
+# MONTHLY periods. Source: pytryfi const.py QUERY_PET_ACTIVITY +
+# FRAGMENT_ACTIVITY_SUMMARY_DETAILS, in the updated form pinned by
+# hass-tryfi client/queries.py (adds start/end and the dailySteps breakdown).
+QUERY_ACTIVITY = """
+query {
+  pet(id: "__PET_ID__") {
+    dailyStat: currentActivitySummary(period: DAILY) {
+      ...ActivitySummaryDetails
+    }
+    weeklyStat: currentActivitySummary(period: WEEKLY) {
+      ...ActivitySummaryDetails
+    }
+    monthlyStat: currentActivitySummary(period: MONTHLY) {
+      ...ActivitySummaryDetails
+    }
+  }
+}
+fragment ActivitySummaryDetails on ActivitySummary {
+  __typename
+  start
+  end
+  totalSteps
+  stepGoal
+  totalDistance
+  dailySteps {
+    __typename
+    date
+    totalSteps
+    stepGoal
+  }
+}
+"""
+
+# Sleep / nap summaries. Source: pytryfi const.py QUERY_PET_REST +
+# FRAGMENT_REST_FEED_DETAILS (restFeed replaced the removed restSummaryFeed
+# in Nov 2026 — see hass-tryfi client/queries.py, which pins pytryfi#44's
+# version). restSecondsTotal is added from pyficollar's
+# HomescreenPetRestInfo fragment (pyficollar/queries.py).
+QUERY_REST = """
+query {
+  pet(id: "__PET_ID__") {
+    dailyStat: restFeed(cursor: null, period: DAY) {
+      ...RestFeedDetails
+    }
+    weeklyStat: restFeed(cursor: null, period: WEEK) {
+      ...RestFeedDetails
+    }
+    monthlyStat: restFeed(cursor: null, period: MONTH) {
+      ...RestFeedDetails
+    }
+  }
+}
+fragment RestFeedDetails on RestFeed {
+  __typename
+  restSummary {
+    __typename
+    sleepSecondsTotal
+    napSecondsTotal
+    restSecondsTotal
+  }
+}
+"""
+
+# Recent walks: date, distance, duration (derived from start/end), steps.
+# Source: hass-tryfi client/queries.py walk_history() (activityFeed), plus
+# totalSteps, which is a field on Activity per pyficollar's ActivityApiModel
+# fragment (pyficollar/queries.py, LastWalkWithMap operation). Upstream's
+# full ActivityApiModel also selects mapPath/positions/place coordinates —
+# those are deliberately NOT selected here (privacy rule).
+QUERY_WALKS = """
+query {
+  pet(id: "__PET_ID__") {
+    activityFeed {
+      activities {
+        __typename
+        start
+        end
+        totalSteps
+        ... on Walk {
+          distance
+        }
+      }
+    }
+  }
+}
+"""
+
+
+class FiError(Exception):
+    """Fatal error with a user-readable message."""
+
+
+def load_env(path: Path) -> dict:
+    """Minimal .env reader (KEY=VALUE lines, # comments, optional quotes)."""
+    if not path.exists():
+        raise FiError(
+            f"No .env file found at {path}. Copy .env.example to .env, "
+            "fill in FI_EMAIL / FI_PASSWORD, and chmod 600 it."
+        )
+    env = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+            value = value[1:-1]
+        env[key.strip()] = value
+    return env
+
+
+def login(session: requests.Session, email: str, password: str) -> None:
+    """POST /auth/login with form fields {email, password}.
+
+    Mirrors pytryfi/__init__.py login() and hass-tryfi client.py
+    async_login(): the session cookie is carried by the session, the JSON
+    body carries userId/sessionId, and Fi answers bad credentials with an
+    `error` key (sometimes on an HTTP 200).
+    """
+    try:
+        resp = session.post(
+            LOGIN_URL, data={"email": email, "password": password}, timeout=TIMEOUT
+        )
+    except requests.RequestException as exc:
+        raise FiError(f"Login request failed (network): {exc}") from exc
+    try:
+        body = resp.json()
+    except ValueError:
+        raise FiError(
+            f"Login failed: Fi returned a non-JSON response (HTTP {resp.status_code})."
+        ) from None
+    if not resp.ok or (isinstance(body, dict) and body.get("error")):
+        detail = ""
+        if isinstance(body, dict) and isinstance(body.get("error"), dict):
+            detail = body["error"].get("message") or ""
+        raise FiError(
+            "Login failed: Fi rejected the credentials or the login request"
+            + (f" ({detail})" if detail else "")
+            + f" [HTTP {resp.status_code}]. Check FI_EMAIL / FI_PASSWORD in .env."
+        )
+    session_id = body.get("sessionId") if isinstance(body, dict) else None
+    if session_id:
+        # pyficollar transport.set_session() sends the session id back as a
+        # header alongside the cookie; do the same.
+        session.headers["X-Session-Id"] = session_id
+
+
+def graphql(session: requests.Session, query: str, label: str) -> dict:
+    """POST a GraphQL document; payload shape per pyficollar transport.py
+    execute_graphql() ({"query": ..., "variables": {}})."""
+    try:
+        resp = session.post(
+            GRAPHQL_URL,
+            json={"query": query, "variables": {}},
+            headers=GRAPHQL_HEADERS,
+            timeout=TIMEOUT,
+        )
+    except requests.RequestException as exc:
+        raise FiError(f"{label}: GraphQL request failed (network): {exc}") from exc
+    try:
+        body = resp.json()
+    except ValueError:
+        raise FiError(
+            f"{label}: Fi returned a non-JSON GraphQL response (HTTP {resp.status_code})."
+        ) from None
+    if not resp.ok:
+        raise FiError(f"{label}: GraphQL HTTP error {resp.status_code}: {body}")
+    if body.get("errors"):
+        messages = "; ".join(
+            str(e.get("message", e)) for e in body["errors"] if isinstance(e, dict)
+        )
+        raise FiError(f"{label}: GraphQL errors: {messages}")
+    data = body.get("data")
+    if data is None:
+        raise FiError(f"{label}: GraphQL response had no data: {body}")
+    return data
+
+
+def find_pets(pets_data: dict) -> list:
+    pets = []
+    current_user = pets_data.get("currentUser") or {}
+    for user_household in current_user.get("userHouseholds") or []:
+        household = (user_household or {}).get("household") or {}
+        for pet in household.get("pets") or []:
+            if pet:
+                pets.append(pet)
+    return pets
+
+
+def build_profile(pet: dict) -> dict:
+    profile = {"name": pet.get("name")}
+    breed = pet.get("breed") or {}
+    if breed.get("name"):
+        profile["breed"] = breed["name"]
+    year, month, day = (
+        pet.get("yearOfBirth"),
+        pet.get("monthOfBirth"),
+        pet.get("dayOfBirth"),
+    )
+    if year:
+        try:
+            dob = date(int(year), int(month or 1), int(day or 1))
+            profile["date_of_birth"] = dob.isoformat()
+            today = date.today()
+            profile["age_years"] = (
+                today.year
+                - dob.year
+                - ((today.month, today.day) < (dob.month, dob.day))
+            )
+        except (TypeError, ValueError):
+            pass
+    if pet.get("weight") is not None:
+        profile["weight"] = pet["weight"]
+    if pet.get("gender"):
+        profile["sex"] = pet["gender"]
+    if pet.get("species"):
+        profile["species"] = pet["species"]
+    if pet.get("isPurebred") is not None:
+        profile["is_purebred"] = pet["isPurebred"]
+    streaks = pet.get("stepActivityInfo") or {}
+    streak_out = {}
+    if streaks.get("currentStepGoalStreak") is not None:
+        streak_out["current_step_goal_streak"] = streaks["currentStepGoalStreak"]
+    if streaks.get("longestStepGoalStreak") is not None:
+        streak_out["longest_step_goal_streak"] = streaks["longestStepGoalStreak"]
+    if streak_out:
+        profile["step_goal_streaks"] = streak_out
+    return profile
+
+
+def clean_activity_summary(summary):
+    if not summary:
+        return None
+    out = {}
+    for key in ("start", "end", "totalSteps", "stepGoal", "totalDistance"):
+        if summary.get(key) is not None:
+            out[key] = summary[key]
+    daily = summary.get("dailySteps")
+    if daily:
+        out["dailySteps"] = [
+            {
+                k: entry[k]
+                for k in ("date", "totalSteps", "stepGoal")
+                if entry.get(k) is not None
+            }
+            for entry in daily
+            if entry
+        ]
+    return out or None
+
+
+def clean_rest_summary(feed):
+    if not feed:
+        return None
+    summary = feed.get("restSummary") or {}
+    out = {}
+    for key in ("sleepSecondsTotal", "napSecondsTotal", "restSecondsTotal"):
+        if summary.get(key) is not None:
+            out[key] = summary[key]
+    return out or None
+
+
+def parse_iso(value):
+    if not value:
+        return None
+    try:
+        return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def build_walks(pet_data: dict) -> list:
+    feed = pet_data.get("activityFeed") or {}
+    walks = []
+    for activity in feed.get("activities") or []:
+        if not activity or activity.get("__typename") != "Walk":
+            continue
+        walk = {}
+        if activity.get("start"):
+            walk["start"] = activity["start"]
+        if activity.get("end"):
+            walk["end"] = activity["end"]
+        start_dt, end_dt = parse_iso(activity.get("start")), parse_iso(
+            activity.get("end")
+        )
+        if start_dt and end_dt:
+            walk["duration_seconds"] = int((end_dt - start_dt).total_seconds())
+        if activity.get("distance") is not None:
+            walk["distance"] = activity["distance"]
+        if activity.get("totalSteps") is not None:
+            walk["total_steps"] = activity["totalSteps"]
+        walks.append(walk)
+    # Most recent first when timestamps parse; keep API order otherwise.
+    walks.sort(key=lambda w: parse_iso(w.get("start")) or datetime.min.replace(tzinfo=timezone.utc), reverse=True)
+    return walks[:MAX_WALKS]
+
+
+def main() -> int:
+    try:
+        env = load_env(ENV_PATH)
+        email = env.get("FI_EMAIL", "").strip()
+        password = env.get("FI_PASSWORD", "")
+        if not email or not password:
+            raise FiError("FI_EMAIL and FI_PASSWORD must both be set in .env.")
+
+        session = requests.Session()
+        login(session, email, password)
+
+        pets = find_pets(graphql(session, QUERY_PETS, "Pet list"))
+        if not pets:
+            raise FiError("Login worked, but the account lists no pets.")
+        pet = next(
+            (p for p in pets if (p.get("name") or "").strip().lower() == TARGET_PET_NAME),
+            None,
+        )
+        if pet is None:
+            names = ", ".join(repr(p.get("name")) for p in pets)
+            raise FiError(
+                f"No pet named 'Kona' on this account. Pets found: {names}. "
+                "Refusing to guess — check the account in .env."
+            )
+        pet_id = pet.get("id")
+        if not pet_id:
+            raise FiError("Kona's pet record came back without an id.")
+
+        activity_data = graphql(
+            session, QUERY_ACTIVITY.replace("__PET_ID__", pet_id), "Activity"
+        ).get("pet") or {}
+        rest_data = graphql(
+            session, QUERY_REST.replace("__PET_ID__", pet_id), "Rest"
+        ).get("pet") or {}
+        walks_data = graphql(
+            session, QUERY_WALKS.replace("__PET_ID__", pet_id), "Walks"
+        ).get("pet") or {}
+
+        device = pet.get("device") or {}
+        power = device.get("powerState") or {}
+        device_out = {}
+        if device.get("model"):
+            device_out["model"] = device["model"]
+        if power.get("batteryPercent") is not None:
+            device_out["battery_percent"] = power["batteryPercent"]
+        if power.get("hasPowerSupply") is not None:
+            device_out["has_power_supply"] = power["hasPowerSupply"]
+
+        output = {
+            "pulled_at": datetime.now(timezone.utc).isoformat(),
+            "profile": build_profile(pet),
+            "activity": {
+                "daily": clean_activity_summary(activity_data.get("dailyStat")),
+                "weekly": clean_activity_summary(activity_data.get("weeklyStat")),
+                "monthly": clean_activity_summary(activity_data.get("monthlyStat")),
+            },
+            "sleep": {
+                "daily": clean_rest_summary(rest_data.get("dailyStat")),
+                "weekly": clean_rest_summary(rest_data.get("weeklyStat")),
+                "monthly": clean_rest_summary(rest_data.get("monthlyStat")),
+            },
+            "walks": build_walks(walks_data),
+            "device": device_out or None,
+        }
+        OUT_PATH.write_text(json.dumps(output, indent=2) + "\n", encoding="utf-8")
+    except FiError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+
+    print(f"Wrote {OUT_PATH}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
