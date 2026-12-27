@@ -788,6 +788,9 @@ function activateTab(name, focus){
   document.querySelectorAll(".panel").forEach(p => {
     p.hidden = p.dataset.panel !== name;
   });
+  activePanel = name;
+  /* replay this panel's chart entrances on every activation */
+  requestAnimationFrame(() => replayPanelCharts(name));
 }
 tabs.forEach((t, i) => {
   t.addEventListener("click", () => activateTab(t.dataset.tab, false));
@@ -827,29 +830,46 @@ function runCount(el){
   };
   requestAnimationFrame(step);
 }
-const countIO = ("IntersectionObserver" in window) ? new IntersectionObserver(entries => {
-  entries.forEach(e => { if (e.isIntersecting){ runCount(e.target); countIO.unobserve(e.target); } });
-}, { threshold: .35 }) : null;
 function setCount(el, val, suffix){
   if (val == null || !isFinite(val)){ el.textContent = "—"; return; }
   el.dataset.count = val;
   el.dataset.suffix = suffix || "";
-  if (countIO) countIO.observe(el); else runCount(el);
+  el.textContent = "0" + (suffix || "");
+}
+/* Count-ups are triggered explicitly by playCounts() (boot + every
+   Overview activation, via the chart-animation engine below) — not by
+   a scroll observer registered while the tiles are still hidden. */
+function playCounts(){
+  document.querySelectorAll("#panel-overview [data-count]").forEach(el => runCount(el));
 }
 
 /* ---------------- chart entrance animations ----------------
-   Charts render in their final state by default. Renderers that opt in
-   set a "from" state, then queueChartAnim runs the transition the first
-   time the chart is actually seen: when it scrolls into view, or when
-   its tab becomes active (IntersectionObserver fires on un-hide).
-   Re-renders while on screen (toggles) re-animate immediately.
-   Reduced motion / no IO: final state at once, never a partial chart. */
-const chartPending = new Map();
-const chartIO = ("IntersectionObserver" in window) ? new IntersectionObserver(entries => {
+   Why the previous code never visibly animated: every chart renders
+   while #content (or its panel) is display:none, so the CSS "from"
+   states were set on elements that had never been painted. When the
+   panel was un-hidden, the IntersectionObserver callback flipped each
+   chart to its final state in the same style update that first
+   rendered it — with no painted before-change style, no CSS
+   transition ever started and every chart snapped straight to final.
+   Tab clicks had no replay path at all (the observer had already
+   fired and unobserved, and activateTab never re-triggered anything).
+
+   New approach: renderers build every chart in its FINAL state and
+   register a play() that drives the entrance with the Web Animations
+   API (element.animate), which needs no before-change style and so
+   plays reliably. Triggers: a render while its panel is active (in
+   view -> play now; below the fold -> play on scroll into view), and
+   every tab activation replays that panel's charts. Reduced motion:
+   nothing registers, and the rendered final state is simply shown. */
+const EASE = "cubic-bezier(.22,.61,.36,1)";
+let activePanel = "overview";
+const chartRegistry = new Map();
+const chartScrollIO = ("IntersectionObserver" in window) ? new IntersectionObserver(entries => {
   entries.forEach(e => {
     if (!e.isIntersecting) return;
-    const fn = chartPending.get(e.target);
-    if (fn){ chartPending.delete(e.target); chartIO.unobserve(e.target); fn(false); }
+    chartScrollIO.unobserve(e.target);
+    const rec = chartRegistry.get(e.target.dataset.chartKey || "");
+    if (rec && rec.panel === activePanel) rec.play();
   });
 }, { threshold: .15 }) : null;
 function chartInView(el){
@@ -857,17 +877,30 @@ function chartInView(el){
   return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight &&
          r.right > 0 && r.left < window.innerWidth;
 }
-function queueChartAnim(el, startFn){
-  if (!el || typeof startFn !== "function") return;
-  if (REDUCED || !chartIO){ startFn(true); return; }
-  if (chartInView(el)){
-    chartPending.delete(el);
-    chartIO.unobserve(el);
-    requestAnimationFrame(() => requestAnimationFrame(() => startFn(false)));
-    return;
+function requestChartPlay(key){
+  const rec = chartRegistry.get(key);
+  if (!rec || REDUCED) return;
+  if (rec.panel !== activePanel) return;
+  if (chartInView(rec.el)){
+    if (chartScrollIO) chartScrollIO.unobserve(rec.el);
+    rec.play();
+  } else if (chartScrollIO){
+    rec.el.dataset.chartKey = key;
+    chartScrollIO.observe(rec.el);
+  } else {
+    rec.play();
   }
-  chartPending.set(el, startFn);
-  chartIO.observe(el);
+}
+function registerChart(key, panel, el, play){
+  if (!el || typeof play !== "function" || REDUCED) return;
+  const prev = chartRegistry.get(key);
+  if (prev && prev.el !== el && chartScrollIO) chartScrollIO.unobserve(prev.el);
+  chartRegistry.set(key, { panel: panel, el: el, play: play });
+  requestChartPlay(key);
+}
+function replayPanelCharts(panel){
+  chartRegistry.forEach((rec, key) => { if (rec.panel === panel) requestChartPlay(key); });
+  if (panel === "overview") playCounts();
 }
 
 /* ---------------- overview ---------------- */
@@ -898,12 +931,18 @@ function renderOverview(){
     const C = 2 * Math.PI * 62;
     const ringEl = $("ringProg");
     const ringTarget = (C * (1 - Math.min(1, d.totalSteps / d.stepGoal))).toFixed(1);
-    ringEl.style.transition = "none";
-    ringEl.style.strokeDashoffset = REDUCED ? ringTarget : C.toFixed(1);
-    queueChartAnim(document.querySelector(".ringwrap"), instant => {
-      if (instant){ ringEl.style.transition = "none"; ringEl.style.strokeDashoffset = ringTarget; return; }
-      ringEl.style.transition = "stroke-dashoffset .9s cubic-bezier(.22,.61,.36,1)";
-      ringEl.style.strokeDashoffset = ringTarget;
+    ringEl.style.strokeDashoffset = ringTarget;
+    registerChart("ring", "overview", document.querySelector(".ringwrap"), () => {
+      ringEl.animate([
+        { strokeDashoffset: C.toFixed(1) },
+        { strokeDashoffset: ringTarget }
+      ], { duration: 1000, easing: EASE });
+    });
+    registerChart("progress", "overview", $("ovProgress"), () => {
+      $("ovProgress").animate([
+        { width: "0%" },
+        { width: pct + "%" }
+      ], { duration: 800, easing: EASE });
     });
     $("ringPct").textContent = Math.round(d.totalSteps / d.stepGoal * 100) + "%";
     $("ringSub").textContent = fmt(d.totalSteps) + " of " + fmt(d.stepGoal) + " steps today";
@@ -981,29 +1020,22 @@ function renderTrend(){
   s += '<text x="' + (W - padR) + '" y="' + (H - 8) + '" text-anchor="end" font-size="11" fill="#8a8378">' + dayFmt(days[days.length - 1].date, { month: "short", day: "numeric" }) + "</text>";
   s += "</svg>";
   box.innerHTML = s;
-  /* entrance: line draws in, area fades up */
-  if (!REDUCED){
+  /* entrance: line draws in, area fades up (WAAPI; length is measured
+     at play time, when the chart is actually rendered and visible) */
+  registerChart("trend", "activity", box, () => {
     const lineEl = box.querySelector(".trend-line");
     const areaEl = box.querySelector(".trend-area");
+    if (areaEl) areaEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, delay: 150, easing: "ease-out" });
+    if (!lineEl) return;
     let len = 0;
-    try { len = lineEl ? lineEl.getTotalLength() : 0; } catch (e) { len = 0; }
-    if (lineEl && len > 0){
-      lineEl.style.strokeDasharray = len.toFixed(1);
-      lineEl.style.strokeDashoffset = len.toFixed(1);
-      if (areaEl) areaEl.style.opacity = "0";
-      queueChartAnim(box, instant => {
-        if (instant){
-          lineEl.style.transition = "none";
-          lineEl.style.strokeDashoffset = "0";
-          if (areaEl){ areaEl.style.transition = "none"; areaEl.style.opacity = "1"; }
-          return;
-        }
-        lineEl.style.transition = "stroke-dashoffset .9s cubic-bezier(.22,.61,.36,1)";
-        lineEl.style.strokeDashoffset = "0";
-        if (areaEl){ areaEl.style.transition = "opacity .9s ease .15s"; areaEl.style.opacity = "1"; }
-      });
-    }
-  }
+    try { len = lineEl.getTotalLength(); } catch (e) { len = 0; }
+    if (!len) return;
+    lineEl.style.strokeDasharray = len.toFixed(1);
+    lineEl.animate([
+      { strokeDashoffset: len.toFixed(1) },
+      { strokeDashoffset: "0" }
+    ], { duration: 1000, easing: EASE });
+  });
 }
 
 /* ---------------- bar chart (Activity) ---------------- */
@@ -1061,7 +1093,6 @@ function renderChart(){
     const bar = document.createElement("div");
     bar.className = "bar" + (r.iso === todayIso ? " today" : "") + (state.highlight === r.iso ? " highlight" : "");
     bar.style.height = Math.max(1.5, v / scaleMax * 100) + "%";
-    if (!REDUCED) bar.style.transform = "scaleY(0)";
     barEls.push(bar);
     bar.tabIndex = 0;
     const tip = dayFmt(r.iso, { weekday: "short", month: "short", day: "numeric" }) +
@@ -1078,14 +1109,14 @@ function renderChart(){
     else lab.textContent = (i % 3 === 0 || i === rows.length - 1) ? dayFmt(r.iso, { day: "numeric" }) : "";
     labelsEl.appendChild(lab);
   });
-  /* entrance: bars grow up from the baseline, staggered */
+  /* entrance: bars grow up from the baseline, staggered (WAAPI) */
   if (barEls.length){
-    queueChartAnim(barsEl, instant => {
+    registerChart("bars", "activity", barsEl, () => {
       barEls.forEach((b, i) => {
-        if (instant){ b.style.transition = "none"; b.style.transform = ""; return; }
-        b.style.transition = "transform .7s cubic-bezier(.22,.61,.36,1)";
-        b.style.transitionDelay = (i * 35) + "ms";
-        b.style.transform = "scaleY(1)";
+        b.animate([
+          { transform: "scaleY(0)" },
+          { transform: "scaleY(1)" }
+        ], { duration: 700, delay: Math.min(i * 35, 700), easing: EASE });
       });
     });
   }
@@ -1174,22 +1205,16 @@ function renderHeatmap(){
     }
     grid.appendChild(cell);
   }
-  /* entrance: cells fade/pop in along a diagonal wave */
+  /* entrance: cells fade/pop in along a diagonal wave (WAAPI) */
   const heatCells = Array.from(grid.children);
-  if (!REDUCED) heatCells.forEach(c => {
-    if (c.classList.contains("out")) return;
-    c.style.opacity = "0";
-    c.style.transform = "scale(.55)";
-  });
-  queueChartAnim(grid, instant => {
+  registerChart("heatmap", "activity", grid, () => {
     heatCells.forEach((c, i) => {
       if (c.classList.contains("out")) return;
-      if (instant){ c.style.transition = "none"; c.style.opacity = ""; c.style.transform = ""; return; }
       const row = Math.floor(i / 7), col = i % 7;
-      c.style.transition = "opacity .45s ease, transform .55s cubic-bezier(.22,.61,.36,1)";
-      c.style.transitionDelay = ((row + col) * 30) + "ms";
-      c.style.opacity = "1";
-      c.style.transform = "scale(1)";
+      c.animate([
+        { opacity: 0, transform: "scale(.55)" },
+        { opacity: 1, transform: "scale(1)" }
+      ], { duration: 550, delay: (row + col) * 35, easing: EASE });
     });
   });
 }
@@ -1231,17 +1256,16 @@ function renderDonut(){
   const segEls = Array.from($("donutSvg").querySelectorAll("circle"));
   segEls.forEach(c => {
     c.dataset.finalDash = c.getAttribute("stroke-dasharray") || "";
-    if (!REDUCED) c.style.strokeDasharray = "0 " + C.toFixed(1);
   });
   if (segEls.length){
-    queueChartAnim($("donutSvg"), instant => {
+    registerChart("donut", "health", $("donutSvg"), () => {
       segEls.forEach((c, i) => {
         const fin = c.dataset.finalDash;
         if (!fin) return;
-        if (instant){ c.style.transition = "none"; c.style.strokeDasharray = fin; return; }
-        c.style.transition = "stroke-dasharray .8s cubic-bezier(.22,.61,.36,1)";
-        c.style.transitionDelay = (i * 120) + "ms";
-        c.style.strokeDasharray = fin;
+        c.animate([
+          { strokeDasharray: "0 " + C.toFixed(1) },
+          { strokeDasharray: fin }
+        ], { duration: 900, delay: i * 120, easing: EASE });
       });
     });
   }
@@ -1328,7 +1352,7 @@ function renderWeekday(){
     fill.className = "wd-fill" + (i === topI && maxAvg > 0 ? " top" : "");
     const targetW = maxAvg > 0 ? (avgs[i] / maxAvg * 100) : 0;
     fill.dataset.w = targetW;
-    fill.style.width = REDUCED ? targetW + "%" : "0%";
+    fill.style.width = targetW + "%";
     wdFills.push(fill);
     track.appendChild(fill);
     const val = document.createElement("div");
@@ -1337,15 +1361,15 @@ function renderWeekday(){
     row.appendChild(lab); row.appendChild(track); row.appendChild(val);
     box.appendChild(row);
   });
-  /* entrance: bars extend from zero to their real width, staggered */
+  /* entrance: bars extend from zero to their real width, staggered (WAAPI) */
   if (wdFills.length){
-    queueChartAnim(box, instant => {
+    registerChart("weekday", "habits", box, () => {
       wdFills.forEach((f, i) => {
         const w = (parseFloat(f.dataset.w) || 0) + "%";
-        if (instant){ f.style.transition = "none"; f.style.width = w; return; }
-        f.style.transition = "width .8s cubic-bezier(.22,.61,.36,1)";
-        f.style.transitionDelay = (i * 60) + "ms";
-        f.style.width = w;
+        f.animate([
+          { width: "0%" },
+          { width: w }
+        ], { duration: 700, delay: i * 60, easing: EASE });
       });
     });
   }
@@ -1519,6 +1543,7 @@ fetch("./kona-stats.json", { cache: "no-store" })
     renderHabits();
     renderWalks();
     $("content").hidden = false;
+    replayPanelCharts(activePanel);
   })
   .catch(() => {
     $("errorBox").hidden = false;
