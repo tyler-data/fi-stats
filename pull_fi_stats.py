@@ -18,8 +18,10 @@ Several upstream fragments DO contain location fields (base positions,
 ongoing-activity positions, walk map paths); they are deliberately trimmed
 out of every query below.
 
-Credentials come from a .env file next to this script (FI_EMAIL / FI_PASSWORD).
-They are never hardcoded, never printed, and never written to the output JSON.
+Credentials come from the FI_EMAIL / FI_PASSWORD environment variables when
+set (e.g. GitHub Actions secrets), falling back to a .env file next to this
+script for local runs. They are never hardcoded, never printed, and never
+written to the output JSON.
 
 Usage:  python3 pull_fi_stats.py
 Output: kona-stats.json in this directory.
@@ -28,6 +30,7 @@ Output: kona-stats.json in this directory.
 from __future__ import annotations
 
 import json
+import os
 import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -279,7 +282,7 @@ def login(session: requests.Session, email: str, password: str) -> None:
         raise FiError(
             "Login failed: Fi rejected the credentials or the login request"
             + (f" ({detail})" if detail else "")
-            + f" [HTTP {resp.status_code}]. Check FI_EMAIL / FI_PASSWORD in .env."
+            + f" [HTTP {resp.status_code}]. Check FI_EMAIL / FI_PASSWORD (environment or .env)."
         )
     session_id = body.get("sessionId") if isinstance(body, dict) else None
     if session_id:
@@ -440,11 +443,19 @@ def build_walks(pet_data: dict) -> list:
 
 def main() -> int:
     try:
-        env = load_env(ENV_PATH)
-        email = env.get("FI_EMAIL", "").strip()
-        password = env.get("FI_PASSWORD", "")
+        # Real environment variables win (GitHub Actions secrets); the
+        # sibling .env file is the fallback for local runs.
+        email = os.environ.get("FI_EMAIL", "").strip()
+        password = os.environ.get("FI_PASSWORD", "")
         if not email or not password:
-            raise FiError("FI_EMAIL and FI_PASSWORD must both be set in .env.")
+            env = load_env(ENV_PATH)
+            email = email or env.get("FI_EMAIL", "").strip()
+            password = password or env.get("FI_PASSWORD", "")
+        if not email or not password:
+            raise FiError(
+                "FI_EMAIL and FI_PASSWORD must both be set — either as "
+                "environment variables or in .env."
+            )
 
         session = requests.Session()
         login(session, email, password)

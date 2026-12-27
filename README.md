@@ -36,6 +36,28 @@ python3 pull_fi_stats.py
 Requires Python 3 and the `requests` package. On login failure or an API
 error the script stops with a clear error message and writes nothing.
 
+## Runs in GitHub Actions
+
+The workflow in `.github/workflows/update-fi-stats.yml` runs the pull
+automatically **every 6 hours**, and can also be run on demand from the
+repo's **Actions** tab ("Update Fi stats" → "Run workflow"). Each run pulls
+fresh stats and commits `kona-stats.json` back to the repo if it changed.
+That committed `kona-stats.json` is the data source the website reads.
+
+**Setup (one time):** add two repository secrets under
+**Settings → Secrets and variables → Actions**:
+
+- `FI_EMAIL` — the Fi account email
+- `FI_PASSWORD` — the Fi account password
+
+The secrets are entered by the repo owner only; the script reads them from
+environment variables in the workflow and never prints them.
+
+**Caveat:** in Actions, the login comes from GitHub's datacenter IPs. If Fi
+ever starts refusing logins from GitHub runners, the same script can run
+locally with a `.env` file instead (see "Setup and run" above) — no code
+changes needed.
+
 ## Caveats
 
 This uses Fi's **unofficial, undocumented** GraphQL API — the same one the Fi
