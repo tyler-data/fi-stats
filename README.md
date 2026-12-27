@@ -1,7 +1,7 @@
 # fi-stats
 
 Pulls Kona's Fi collar stats from Fi's API and writes them to a local JSON
-file that Tyler's personal website can consume.
+file that my personal website can consume.
 
 ## What it does
 
