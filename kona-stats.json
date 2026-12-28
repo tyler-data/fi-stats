@@ -1,5 +1,5 @@
 {
-  "pulled_at": "2026-12-27T22:14:03.215980+00:00",
+  "pulled_at": "2026-12-28T06:22:31.010667+00:00",
   "profile": {
     "name": "Kona",
     "breed": "Shiba Inu",
@@ -10,65 +10,65 @@
     "species": "DOG",
     "is_purebred": true,
     "step_goal_streaks": {
-      "current_step_goal_streak": 3,
+      "current_step_goal_streak": 0,
       "longest_step_goal_streak": 0
     }
   },
   "activity": {
     "daily": {
-      "start": "2026-12-27T05:00:00.000Z",
-      "end": "2026-12-28T04:59:59.999Z",
-      "totalSteps": 6123,
+      "start": "2026-12-28T05:00:00.000Z",
+      "end": "2026-12-29T04:59:59.999Z",
+      "totalSteps": 48,
       "stepGoal": 12500,
-      "totalDistance": 5,
+      "totalDistance": 0,
       "dailySteps": [
         {
-          "date": "2026-12-27T05:00:00.000Z",
-          "totalSteps": 6123,
+          "date": "2026-12-28T05:00:00.000Z",
+          "totalSteps": 48,
           "stepGoal": 12500
         }
       ]
     },
     "weekly": {
-      "start": "2026-12-21T05:00:00.000Z",
-      "end": "2026-12-28T04:59:59.999Z",
-      "totalSteps": 76075,
+      "start": "2026-12-28T05:00:00.000Z",
+      "end": "2027-01-04T04:59:59.999Z",
+      "totalSteps": 48,
       "stepGoal": 87500,
-      "totalDistance": 4746,
+      "totalDistance": 0,
       "dailySteps": [
         {
-          "date": "2026-12-21T05:00:00.000Z",
-          "totalSteps": 10186,
+          "date": "2026-12-28T05:00:00.000Z",
+          "totalSteps": 48,
           "stepGoal": 12500
         },
         {
-          "date": "2026-12-22T05:00:00.000Z",
-          "totalSteps": 5858,
+          "date": "2026-12-29T05:00:00.000Z",
+          "totalSteps": 0,
           "stepGoal": 12500
         },
         {
-          "date": "2026-12-23T05:00:00.000Z",
-          "totalSteps": 5248,
+          "date": "2026-12-30T05:00:00.000Z",
+          "totalSteps": 0,
           "stepGoal": 12500
         },
         {
-          "date": "2026-12-24T05:00:00.000Z",
-          "totalSteps": 19005,
+          "date": "2026-12-31T05:00:00.000Z",
+          "totalSteps": 0,
           "stepGoal": 12500
         },
         {
-          "date": "2026-12-25T05:00:00.000Z",
-          "totalSteps": 12967,
+          "date": "2027-01-01T05:00:00.000Z",
+          "totalSteps": 0,
           "stepGoal": 12500
         },
         {
-          "date": "2026-12-26T05:00:00.000Z",
-          "totalSteps": 16688,
+          "date": "2027-01-02T05:00:00.000Z",
+          "totalSteps": 0,
           "stepGoal": 12500
         },
         {
-          "date": "2026-12-27T05:00:00.000Z",
-          "totalSteps": 6123,
+          "date": "2027-01-03T05:00:00.000Z",
+          "totalSteps": 0,
           "stepGoal": 12500
         }
       ]
@@ -76,7 +76,7 @@
     "monthly": {
       "start": "2026-12-01T05:00:00.000Z",
       "end": "2027-01-01T04:59:59.999Z",
-      "totalSteps": 230886,
+      "totalSteps": 231248,
       "stepGoal": 387500,
       "totalDistance": 28817,
       "dailySteps": [
@@ -212,12 +212,12 @@
         },
         {
           "date": "2026-12-27T05:00:00.000Z",
-          "totalSteps": 6123,
+          "totalSteps": 6437,
           "stepGoal": 12500
         },
         {
           "date": "2026-12-28T05:00:00.000Z",
-          "totalSteps": 0,
+          "totalSteps": 48,
           "stepGoal": 12500
         },
         {
@@ -240,19 +240,19 @@
   },
   "sleep": {
     "daily": {
-      "sleepSecondsTotal": 29164,
-      "napSecondsTotal": 18590,
-      "restSecondsTotal": 47754
+      "sleepSecondsTotal": 4951,
+      "napSecondsTotal": 0,
+      "restSecondsTotal": 4951
     },
     "weekly": {
-      "sleepSecondsTotal": 271581,
-      "napSecondsTotal": 174839,
-      "restSecondsTotal": 446420
+      "sleepSecondsTotal": 0,
+      "napSecondsTotal": 0,
+      "restSecondsTotal": 0
     },
     "monthly": {
-      "sleepSecondsTotal": 1313055,
-      "napSecondsTotal": 686853,
-      "restSecondsTotal": 1999908
+      "sleepSecondsTotal": 1332406,
+      "napSecondsTotal": 695852,
+      "restSecondsTotal": 2028258
     }
   },
   "walks": [
