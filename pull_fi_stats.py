@@ -514,12 +514,92 @@ def main() -> int:
             "device": device_out or None,
         }
         OUT_PATH.write_text(json.dumps(output, indent=2) + "\n", encoding="utf-8")
+        render_card(output)
     except FiError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
 
     print(f"Wrote {OUT_PATH}")
     return 0
+
+
+CARD_PATH = Path(__file__).with_name("kona-card.svg")
+
+
+def render_card(output):
+    """Render a GitHub-style live stats card (SVG) next to kona-stats.json.
+
+    Consumed by Tyler's GitHub profile README. Stats only — never location.
+    """
+    from datetime import datetime, timezone
+    try:
+        from zoneinfo import ZoneInfo
+        et = ZoneInfo("America/New_York")
+    except Exception:
+        et = timezone.utc
+
+    daily = (output.get("activity") or {}).get("daily") or {}
+    weekly = (output.get("activity") or {}).get("weekly") or {}
+    sleep_d = (output.get("sleep") or {}).get("daily") or {}
+    device = output.get("device") or {}
+    profile = output.get("profile") or {}
+
+    steps = int(daily.get("totalSteps") or 0)
+    goal = int(daily.get("stepGoal") or 0) or 1
+    pct = max(0.0, min(100.0, steps / goal * 100))
+    week_steps = int(weekly.get("totalSteps") or 0)
+    sleep_h = (sleep_d.get("sleepSecondsTotal") or 0) / 3600
+    battery = device.get("battery_percent")
+    battery = int(battery) if battery is not None else None
+    name = profile.get("name") or "Kona"
+    breed = profile.get("breed") or "Shiba Inu"
+
+    try:
+        pulled = datetime.fromisoformat(output.get("pulled_at", ""))
+        updated = pulled.astimezone(et).strftime("%b %-d, %-I:%M %p ET")
+    except Exception:
+        updated = "recently"
+
+    batt_color = "#3fb950" if (battery or 0) >= 50 else ("#d29922" if (battery or 0) >= 20 else "#f85149")
+    batt_fill = 0 if battery is None else max(0, min(14, round(14 * battery / 100)))
+    batt_text = f"{battery}%" if battery is not None else "—"
+    bar_fill = round(416 * pct / 100)
+
+    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="480" height="236" viewBox="0 0 480 236" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+  <rect x="0.5" y="0.5" width="479" height="235" rx="6" fill="#0d1117" stroke="#30363d"/>
+  <g fill="#58a6ff">
+    <circle cx="34" cy="30" r="5.5"/>
+    <circle cx="24" cy="38" r="4"/>
+    <circle cx="44" cy="38" r="4"/>
+    <ellipse cx="34" cy="45" rx="7" ry="5.5"/>
+  </g>
+  <text x="56" y="38" font-size="16" font-weight="600" fill="#c9d1d9">{name} <tspan fill="#8b949e" font-weight="400" font-size="13">· {breed}</tspan></text>
+  <rect x="404" y="24" width="52" height="18" rx="9" fill="none" stroke="#238636"/>
+  <circle cx="416" cy="33" r="3" fill="#3fb950"/>
+  <text x="424" y="37" font-size="10" fill="#3fb950" font-weight="600">LIVE</text>
+  <text x="24" y="66" font-size="12" fill="#58a6ff" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">tyler-data/fi-stats</text>
+  <text x="456" y="66" font-size="11" fill="#8b949e" text-anchor="end">Fi Series 3+</text>
+  <text x="24" y="98" font-size="12" fill="#8b949e">Steps today</text>
+  <text x="456" y="98" font-size="12" fill="#c9d1d9" text-anchor="end"><tspan font-weight="600">{steps:,}</tspan> / {goal:,}</text>
+  <rect x="24" y="108" width="432" height="8" rx="4" fill="#21262d"/>
+  <rect x="24" y="108" width="{bar_fill}" height="8" rx="4" fill="#3fb950"/>
+  <text x="24" y="146" font-size="11" fill="#8b949e">THIS WEEK</text>
+  <text x="24" y="168" font-size="15" font-weight="600" fill="#c9d1d9">{week_steps:,} steps</text>
+  <text x="184" y="146" font-size="11" fill="#8b949e">SLEEP LAST NIGHT</text>
+  <text x="184" y="168" font-size="15" font-weight="600" fill="#c9d1d9">{sleep_h:.1f} hrs</text>
+  <text x="344" y="146" font-size="11" fill="#8b949e">COLLAR BATTERY</text>
+  <g>
+    <rect x="344" y="156" width="18" height="10" rx="2" fill="none" stroke="#8b949e"/>
+    <rect x="346" y="158" width="{batt_fill}" height="6" fill="{batt_color}"/>
+    <rect x="363" y="159" width="2.5" height="4" fill="#8b949e"/>
+    <text x="372" y="168" font-size="15" font-weight="600" fill="#c9d1d9">{batt_text}</text>
+  </g>
+  <line x1="24" y1="192" x2="456" y2="192" stroke="#21262d"/>
+  <text x="24" y="214" font-size="10.5" fill="#8b949e">Updated {updated} · refreshes every 6h via GitHub Actions</text>
+</svg>
+'''
+    CARD_PATH.write_text(svg, encoding="utf-8")
+    print(f"Wrote {CARD_PATH}")
 
 
 if __name__ == "__main__":
