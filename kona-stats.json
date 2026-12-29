@@ -1,5 +1,5 @@
 {
-  "pulled_at": "2026-12-28T22:24:51.738861+00:00",
+  "pulled_at": "2026-12-29T04:24:03.230332+00:00",
   "profile": {
     "name": "Kona",
     "breed": "Shiba Inu",
@@ -18,13 +18,13 @@
     "daily": {
       "start": "2026-12-28T05:00:00.000Z",
       "end": "2026-12-29T04:59:59.999Z",
-      "totalSteps": 2588,
+      "totalSteps": 3645,
       "stepGoal": 12500,
       "totalDistance": 0,
       "dailySteps": [
         {
           "date": "2026-12-28T05:00:00.000Z",
-          "totalSteps": 2588,
+          "totalSteps": 3645,
           "stepGoal": 12500
         }
       ]
@@ -32,13 +32,13 @@
     "weekly": {
       "start": "2026-12-28T05:00:00.000Z",
       "end": "2027-01-04T04:59:59.999Z",
-      "totalSteps": 2588,
+      "totalSteps": 3645,
       "stepGoal": 87500,
       "totalDistance": 0,
       "dailySteps": [
         {
           "date": "2026-12-28T05:00:00.000Z",
-          "totalSteps": 2588,
+          "totalSteps": 3645,
           "stepGoal": 12500
         },
         {
@@ -76,7 +76,7 @@
     "monthly": {
       "start": "2026-12-01T05:00:00.000Z",
       "end": "2027-01-01T04:59:59.999Z",
-      "totalSteps": 233788,
+      "totalSteps": 234845,
       "stepGoal": 387500,
       "totalDistance": 28817,
       "dailySteps": [
@@ -217,7 +217,7 @@
         },
         {
           "date": "2026-12-28T05:00:00.000Z",
-          "totalSteps": 2588,
+          "totalSteps": 3645,
           "stepGoal": 12500
         },
         {
@@ -240,19 +240,19 @@
   },
   "sleep": {
     "daily": {
-      "sleepSecondsTotal": 33820,
-      "napSecondsTotal": 21283,
-      "restSecondsTotal": 55103
+      "sleepSecondsTotal": 46063,
+      "napSecondsTotal": 30119,
+      "restSecondsTotal": 76182
     },
     "weekly": {
-      "sleepSecondsTotal": 0,
-      "napSecondsTotal": 24499,
-      "restSecondsTotal": 24499
+      "sleepSecondsTotal": 12243,
+      "napSecondsTotal": 33427,
+      "restSecondsTotal": 45670
     },
     "monthly": {
-      "sleepSecondsTotal": 1360127,
-      "napSecondsTotal": 720351,
-      "restSecondsTotal": 2080478
+      "sleepSecondsTotal": 1372370,
+      "napSecondsTotal": 729279,
+      "restSecondsTotal": 2101649
     }
   },
   "walks": [
