@@ -1,5 +1,5 @@
 {
-  "pulled_at": "2026-12-29T19:55:58.952795+00:00",
+  "pulled_at": "2026-12-30T06:17:59.969267+00:00",
   "profile": {
     "name": "Kona",
     "breed": "Shiba Inu",
@@ -16,15 +16,15 @@
   },
   "activity": {
     "daily": {
-      "start": "2026-12-29T05:00:00.000Z",
-      "end": "2026-12-30T04:59:59.999Z",
-      "totalSteps": 3428,
+      "start": "2026-12-30T05:00:00.000Z",
+      "end": "2026-12-31T04:59:59.999Z",
+      "totalSteps": 40,
       "stepGoal": 12500,
       "totalDistance": 0,
       "dailySteps": [
         {
-          "date": "2026-12-29T05:00:00.000Z",
-          "totalSteps": 3428,
+          "date": "2026-12-30T05:00:00.000Z",
+          "totalSteps": 40,
           "stepGoal": 12500
         }
       ]
@@ -32,7 +32,7 @@
     "weekly": {
       "start": "2026-12-28T05:00:00.000Z",
       "end": "2027-01-04T04:59:59.999Z",
-      "totalSteps": 7079,
+      "totalSteps": 11791,
       "stepGoal": 87500,
       "totalDistance": 0,
       "dailySteps": [
@@ -43,12 +43,12 @@
         },
         {
           "date": "2026-12-29T05:00:00.000Z",
-          "totalSteps": 3428,
+          "totalSteps": 8100,
           "stepGoal": 12500
         },
         {
           "date": "2026-12-30T05:00:00.000Z",
-          "totalSteps": 0,
+          "totalSteps": 40,
           "stepGoal": 12500
         },
         {
@@ -76,7 +76,7 @@
     "monthly": {
       "start": "2026-12-01T05:00:00.000Z",
       "end": "2027-01-01T04:59:59.999Z",
-      "totalSteps": 238279,
+      "totalSteps": 242991,
       "stepGoal": 387500,
       "totalDistance": 28817,
       "dailySteps": [
@@ -222,12 +222,12 @@
         },
         {
           "date": "2026-12-29T05:00:00.000Z",
-          "totalSteps": 3428,
+          "totalSteps": 8100,
           "stepGoal": 12500
         },
         {
           "date": "2026-12-30T05:00:00.000Z",
-          "totalSteps": 0,
+          "totalSteps": 40,
           "stepGoal": 12500
         },
         {
@@ -240,24 +240,24 @@
   },
   "sleep": {
     "daily": {
-      "sleepSecondsTotal": 30208,
-      "napSecondsTotal": 16551,
-      "restSecondsTotal": 46759
+      "sleepSecondsTotal": 4680,
+      "napSecondsTotal": 0,
+      "restSecondsTotal": 4680
     },
     "weekly": {
-      "sleepSecondsTotal": 43772,
-      "napSecondsTotal": 54354,
-      "restSecondsTotal": 98126
+      "sleepSecondsTotal": 59317,
+      "napSecondsTotal": 62388,
+      "restSecondsTotal": 121705
     },
     "monthly": {
-      "sleepSecondsTotal": 1403899,
-      "napSecondsTotal": 750206,
-      "restSecondsTotal": 2154105
+      "sleepSecondsTotal": 1419444,
+      "napSecondsTotal": 758240,
+      "restSecondsTotal": 2177684
     }
   },
   "walks": [],
   "device": {
     "model": "Series 3+",
-    "battery_percent": 38
+    "battery_percent": 37
   }
 }
