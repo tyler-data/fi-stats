@@ -313,6 +313,30 @@
   .trend-tip .tt-steps{font-weight:700;color:#c2571f}
   .trend-tip .tt-sub{color:var(--muted);font-size:.76rem}
 
+  /* ---------- day timeline (Walks) ---------- */
+  .tl-row{display:flex;align-items:center;gap:10px;margin-top:8px}
+  .tl-row:first-child{margin-top:2px}
+  .tl-date{flex:0 0 62px;font-size:.78rem;font-weight:600;color:var(--muted);text-align:right}
+  .tl-track{
+    position:relative;flex:1;height:26px;border-radius:7px;
+    border:1px solid var(--card-border);
+    background:
+      repeating-linear-gradient(90deg, rgba(34,48,58,.06) 0 1px, transparent 1px calc(100% / 8)),
+      var(--wash);
+  }
+  .tl-none{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:.72rem;color:var(--muted)}
+  .tl-block{
+    position:absolute;top:4px;bottom:4px;min-width:7px;border-radius:5px;
+    background:#3e7d4e;opacity:.88;cursor:pointer;border:none;padding:0;
+    transition:opacity .15s ease,transform .15s ease;
+  }
+  .tl-block:hover{opacity:1}
+  .tl-block.sel{opacity:1;box-shadow:0 0 0 2px #fff,0 0 0 4px #3e7d4e}
+  .tl-now{position:absolute;top:-3px;bottom:-3px;width:2px;background:#b23a48;opacity:.75;border-radius:1px}
+  .tl-axis{display:flex;justify-content:space-between;margin:7px 0 0 72px;font-size:.68rem;color:var(--muted)}
+  .tl-detail{margin-top:11px;font-size:.88rem;color:var(--ink);min-height:1.3em}
+  .tl-detail strong{color:#3e7d4e}
+
   /* ---------- calendar heatmap ---------- */
   .heat-head{
     display:flex;justify-content:space-between;align-items:center;
@@ -930,6 +954,15 @@
         </div>
       </div>
       <div class="walk-list reveal" id="walkList"></div>
+
+      <h2><svg class="hicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>Walk timeline</h2>
+      <p class="panel-intro">The shape of his last seven days — every walk as a block on the clock. Tap a block for its details.</p>
+      <div class="chart-card stack reveal">
+        <div id="dayTimeline"></div>
+        <div class="tl-axis" aria-hidden="true"><span>12a</span><span>3a</span><span>6a</span><span>9a</span><span>12p</span><span>3p</span><span>6p</span><span>9p</span><span>12a</span></div>
+        <div class="tl-detail" id="tlDetail"></div>
+        <div class="legend">Walks are the one thing Fi timestamps. Sleep and behavior bouts only come as daily totals, so they can't honestly be placed on a timeline.</div>
+      </div>
     </section>
 
     <!-- ============ RECORDS ============ -->
@@ -2093,6 +2126,81 @@ function renderWalks(){
 wireSeg("rangeSeg", "range", v => { state.range = parseInt(v, 10); state.highlight = null; renderChart(); renderHeatmap(); });
 wireSeg("metricSeg", "metric", v => { state.metric = v; renderChart(); });
 wireSeg("sleepSeg", "sleep", v => { state.sleep = v; renderSleep(); });
+/* ---------------- day timeline (Walks) ---------------- */
+function renderDayTimeline(){
+  const box = $("dayTimeline");
+  const detail = $("tlDetail");
+  if (!box || !detail) return;
+  const dtf = new Intl.DateTimeFormat("en-US", { timeZone: TZ, year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", hourCycle: "h23", weekday: "short" });
+  function parts(d){
+    const o = {};
+    dtf.formatToParts(d).forEach(p => { o[p.type] = p.value; });
+    return o;
+  }
+  function dayKey(d){ const p = parts(d); return p.year + "-" + p.month + "-" + p.day; }
+  function minsOfDay(d){ const p = parts(d); return (parseInt(p.hour, 10) % 24) * 60 + parseInt(p.minute, 10); }
+  function timeFmt(iso){ return new Date(iso).toLocaleTimeString("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" }); }
+
+  const byDay = {};
+  realWalks().forEach(w => {
+    const s = new Date(w.start);
+    if (isNaN(s)) return;
+    const k = dayKey(s);
+    (byDay[k] = byDay[k] || []).push(w);
+  });
+
+  const flat = [];
+  let html = "";
+  const now = new Date();
+  for (let back = 6; back >= 0; back--){
+    const day = new Date(now.getTime() - back * 86400000);
+    const p = parts(day);
+    const label = back === 0 ? "Today" : p.weekday + " " + p.month + "/" + p.day;
+    const k = dayKey(day);
+    const list = (byDay[k] || []).slice().sort((a, b) => new Date(a.start) - new Date(b.start));
+    html += '<div class="tl-row"><div class="tl-date">' + label + '</div><div class="tl-track">';
+    if (!list.length) html += '<span class="tl-none">no walks</span>';
+    list.forEach(w => {
+      const s = new Date(w.start), e = new Date(w.end);
+      const sm = minsOfDay(s);
+      let em = isNaN(e) ? sm + Math.round((w.duration_seconds || 0) / 60) : minsOfDay(e);
+      if (em <= sm) em = sm + Math.max(1, Math.round((w.duration_seconds || 0) / 60));
+      const left = (sm / 1440 * 100).toFixed(2);
+      const width = Math.max(0.6, (em - sm) / 1440 * 100).toFixed(2);
+      const idx = flat.push(w) - 1;
+      html += '<button type="button" class="tl-block" data-tl="' + idx + '" style="left:' + left + '%;width:' + width + '%" aria-label="Walk at ' + timeFmt(w.start) + '"></button>';
+    });
+    if (back === 0){
+      html += '<span class="tl-now" style="left:' + (minsOfDay(now) / 1440 * 100).toFixed(2) + '%"></span>';
+    }
+    html += "</div></div>";
+  }
+  box.innerHTML = html;
+
+  function showWalk(w, btn){
+    box.querySelectorAll(".tl-block").forEach(b => b.classList.toggle("sel", b === btn));
+    const mins = Math.round((w.duration_seconds || 0) / 60);
+    detail.innerHTML = "<strong>" + dayFmt(w.start, { weekday: "short", month: "short", day: "numeric" }) + "</strong> · " +
+      timeFmt(w.start) + " – " + timeFmt(w.end) + " · " + mins + " min · " + milesStr(w.distance || 0) +
+      (w.total_steps != null ? " · " + fmt(w.total_steps) + " steps" : "");
+  }
+  box.querySelectorAll(".tl-block").forEach(btn => {
+    const w = flat[parseInt(btn.dataset.tl, 10)];
+    btn.addEventListener("click", () => showWalk(w, btn));
+    btn.addEventListener("mouseenter", () => showWalk(w, btn));
+  });
+  const sorted = realWalks().slice().sort((a, b) => new Date(b.start) - new Date(a.start));
+  if (sorted.length){
+    const firstBtn = box.querySelector(".tl-block");
+    detail.innerHTML = "Latest: <strong>" + dayFmt(sorted[0].start, { weekday: "short", month: "short", day: "numeric" }) + "</strong> · " +
+      timeFmt(sorted[0].start) + " – " + timeFmt(sorted[0].end) + " · " + Math.round((sorted[0].duration_seconds || 0) / 60) + " min · " + milesStr(sorted[0].distance || 0) +
+      (sorted[0].total_steps != null ? " · " + fmt(sorted[0].total_steps) + " steps" : "") +
+      (firstBtn ? " — tap any block for its walk." : "");
+  } else {
+    detail.textContent = "No walks on record yet.";
+  }
+}
+
 wireSeg("walkSeg", "walk", v => { state.walk = v; renderWalks(); });
 wireSeg("behaviorSeg", "behavior", v => { state.behavior = v; renderBehaviors(); });
 
@@ -2108,6 +2216,7 @@ fetch("./kona-stats.json", { cache: "no-store" })
     renderBehaviors();
     renderHabits();
     renderWalks();
+    renderDayTimeline();
     renderMonthBand();
     renderPace();
     renderRecords();

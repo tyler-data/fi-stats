@@ -657,7 +657,7 @@ def main() -> int:
                 "monthly": clean_rest_summary(rest_data.get("monthlyStat")),
             },
             "behaviors": behaviors,
-            "walks": build_walks(walks_data),
+            "walks": merge_walk_history(build_walks(walks_data)),
             "device": device_out or None,
         }
         OUT_PATH.write_text(json.dumps(output, indent=2) + "\n", encoding="utf-8")
@@ -668,6 +668,34 @@ def main() -> int:
 
     print(f"Wrote {OUT_PATH}")
     return 0
+
+
+MAX_WALKS_KEPT = 60
+
+
+def merge_walk_history(fresh: list) -> list:
+    """Merge fresh walks with the previously written kona-stats.json so the
+    walk history (and the page's day timeline) accumulates across runs even
+    though Fi's activity feed only returns a recent window. Dedupe by start
+    timestamp; newest first; capped at MAX_WALKS_KEPT."""
+    merged = {}
+    try:
+        if OUT_PATH.exists():
+            prev = json.loads(OUT_PATH.read_text(encoding="utf-8"))
+            for w in prev.get("walks") or []:
+                if w.get("start"):
+                    merged[w["start"]] = w
+    except Exception:
+        pass
+    for w in fresh or []:
+        if w.get("start"):
+            merged[w["start"]] = w
+    out = sorted(
+        merged.values(),
+        key=lambda w: parse_iso(w.get("start")) or datetime.min.replace(tzinfo=timezone.utc),
+        reverse=True,
+    )
+    return out[:MAX_WALKS_KEPT]
 
 
 CARD_PATH = Path(__file__).with_name("kona-card.svg")
