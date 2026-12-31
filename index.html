@@ -56,6 +56,12 @@
   .title-rule{
     width:56px;height:3px;margin-top:16px;background:#1d1a16;
   }
+  .kona3d-wrap{flex:0 0 auto;text-align:center;margin-left:auto}
+  .kona3d-wrap canvas{width:148px;height:148px;display:block}
+  .kona3d-label{font-size:.66rem;letter-spacing:.18em;text-transform:uppercase;color:#8a8172;margin-top:2px}
+  @media (max-width:640px){
+    .kona3d-wrap canvas{width:104px;height:104px}
+  }
   .page-head p{color:var(--muted);font-size:.9rem;margin-top:9px;display:flex;align-items:center;gap:7px}
   .live-dot{
     flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:#3e9e4f;
@@ -549,6 +555,10 @@
       <h1><span class="kona-word">Kona</span><span class="title-rest">Fi Collar Stats</span></h1>
       <div class="title-rule" aria-hidden="true"></div>
       <p><span class="live-dot" aria-hidden="true"></span><span id="pageUpdated">Loading Kona's latest stats…</span></p>
+    </div>
+    <div class="kona3d-wrap" id="kona3dWrap" aria-hidden="true">
+      <canvas id="kona3d"></canvas>
+      <div class="kona3d-label">3D Kona</div>
     </div>
     <button id="motionToggle" class="motion-toggle" type="button" aria-pressed="true">Motion: On</button>
   </div>
@@ -2108,6 +2118,116 @@ fetch("./kona-stats.json", { cache: "no-store" })
     $("errorBox").hidden = false;
     $("pageUpdated").textContent = "";
   });
+</script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
+<script>
+/* ---- 3D Kona (concept): low-poly Shiba built in code, slow turntable.
+   Pure decoration: any failure hides the wrap and leaves the page alone. */
+(function(){
+  var wrap = document.getElementById("kona3dWrap");
+  var canvas = document.getElementById("kona3d");
+  if (!wrap || !canvas || typeof THREE === "undefined"){ if (wrap) wrap.style.display = "none"; return; }
+  try {
+    var renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(148, 148, false);
+
+    var scene = new THREE.Scene();
+    var camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+    camera.position.set(3.6, 2.1, 3.9);
+    camera.lookAt(0, 1.0, 0);
+
+    scene.add(new THREE.HemisphereLight(0xfff6e6, 0x8a6a4a, 0.95));
+    var key = new THREE.DirectionalLight(0xffffff, 0.85);
+    key.position.set(4, 6, 3);
+    scene.add(key);
+    var rim = new THREE.DirectionalLight(0xffe0b3, 0.35);
+    rim.position.set(-4, 3, -4);
+    scene.add(rim);
+
+    var COAT = 0xc9702e, COAT_D = 0xb25f24, CREAM = 0xf5e9d2, DARK = 0x2a2320;
+    function mat(c){ return new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: 0.9, metalness: 0 }); }
+    function part(geo, c, x, y, z, sx, sy, sz, rx, ry, rz){
+      var m = new THREE.Mesh(geo, mat(c));
+      m.position.set(x, y, z);
+      if (sx !== undefined) m.scale.set(sx, sy, sz);
+      if (rx !== undefined) m.rotation.set(rx, ry, rz);
+      return m;
+    }
+
+    var dog = new THREE.Group();
+
+    /* ground shadow */
+    var shadow = new THREE.Mesh(
+      new THREE.CircleGeometry(1.45, 24),
+      new THREE.MeshBasicMaterial({ color: 0x3a2c1c, transparent: true, opacity: 0.13 })
+    );
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.02;
+    shadow.scale.set(1.25, 0.82, 1);
+    dog.add(shadow);
+
+    /* body + cream chest/belly */
+    dog.add(part(new THREE.SphereGeometry(1, 7, 5), COAT, 0, 1.08, 0, 1.28, 0.84, 0.74));
+    dog.add(part(new THREE.SphereGeometry(0.72, 7, 5), CREAM, 0.62, 0.92, 0, 0.75, 0.72, 0.66));
+    /* neck ruff */
+    dog.add(part(new THREE.ConeGeometry(0.52, 0.62, 7), CREAM, 0.88, 1.18, 0, 1, 1, 1, 0, 0, -0.5));
+
+    /* legs + cream paws */
+    [[0.78, 0.34], [0.78, -0.34], [-0.78, 0.34], [-0.78, -0.34]].forEach(function(p){
+      dog.add(part(new THREE.CylinderGeometry(0.1, 0.085, 0.62, 6), COAT_D, p[0], 0.36, p[1]));
+      dog.add(part(new THREE.BoxGeometry(0.24, 0.1, 0.15), CREAM, p[0] + 0.05, 0.05, p[1]));
+    });
+
+    /* head */
+    var head = new THREE.Group();
+    head.position.set(1.28, 1.62, 0);
+    head.rotation.z = -0.06;
+    head.add(part(new THREE.SphereGeometry(0.56, 7, 6), COAT, 0, 0, 0, 1, 0.92, 0.9));
+    head.add(part(new THREE.SphereGeometry(0.4, 7, 5), CREAM, 0.14, -0.24, 0, 1, 0.72, 0.88));      /* cheeks */
+    head.add(part(new THREE.BoxGeometry(0.36, 0.22, 0.3), CREAM, 0.48, -0.2, 0));                    /* muzzle */
+    head.add(part(new THREE.BoxGeometry(0.12, 0.1, 0.14), DARK, 0.66, -0.13, 0));                     /* nose */
+    head.add(part(new THREE.SphereGeometry(0.05, 6, 5), DARK, 0.42, 0.1, 0.3));                      /* eye R */
+    head.add(part(new THREE.SphereGeometry(0.05, 6, 5), DARK, 0.42, 0.1, -0.3));                     /* eye L */
+    /* pointy ears with cream inners */
+    [0.3, -0.3].forEach(function(z){
+      var ear = part(new THREE.ConeGeometry(0.17, 0.46, 5), COAT, -0.08, 0.58, z, 1, 1, 1, z > 0 ? 0.18 : -0.18, 0, -0.1);
+      head.add(ear);
+      head.add(part(new THREE.ConeGeometry(0.09, 0.26, 5), CREAM, -0.02, 0.55, z * 0.92, 1, 1, 1, z > 0 ? 0.18 : -0.18, 0, -0.1));
+    });
+    dog.add(head);
+
+    /* curled tail over the back */
+    var tail = part(new THREE.TorusGeometry(0.33, 0.115, 6, 10, Math.PI * 1.4), COAT, -1.12, 1.52, 0, 1, 1, 1, 0, Math.PI / 2, 0.9);
+    dog.add(tail);
+    dog.add(part(new THREE.SphereGeometry(0.1, 6, 5), CREAM, -1.3, 1.86, 0));                          /* tail tip */
+
+    dog.rotation.y = -0.5;
+    scene.add(dog);
+
+    var inView = true;
+    if ("IntersectionObserver" in window){
+      new IntersectionObserver(function(en){ inView = en[0].isIntersecting; }, { threshold: 0.05 }).observe(canvas);
+    }
+    var last = performance.now(), angle = -0.5;
+    function frame(now){
+      requestAnimationFrame(frame);
+      var dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      if (document.hidden || !inView) return;
+      var off = document.documentElement.classList.contains("motion-off");
+      if (!off){
+        angle += dt * 0.3;                                   /* slow turntable */
+        dog.rotation.y = angle;
+        dog.position.y = Math.sin(now / 900) * 0.03;         /* gentle bob */
+      }
+      renderer.render(scene, camera);
+    }
+    requestAnimationFrame(frame);
+  } catch (e) {
+    wrap.style.display = "none";
+  }
+})();
 </script>
 </body>
 </html>
