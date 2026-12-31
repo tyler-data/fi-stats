@@ -56,11 +56,28 @@
   .title-rule{
     width:56px;height:3px;margin-top:16px;background:#1d1a16;
   }
-  .kona3d-wrap{flex:0 0 auto;text-align:center;margin-left:auto}
+  .kona3d-wrap{flex:0 0 auto;text-align:center;margin-left:auto;position:relative}
   .kona3d-wrap canvas{width:190px;height:190px;display:block}
-  .kona3d-label{font-size:.66rem;letter-spacing:.18em;text-transform:uppercase;color:#8a8172;margin-top:2px}
+  .kona-bubble{
+    position:absolute;z-index:6;right:74%;bottom:76%;
+    width:max-content;max-width:172px;text-align:left;
+    background:#fff;border:1.5px solid #22303a;border-radius:14px;
+    padding:8px 12px;font-size:.84rem;font-weight:600;color:var(--ink);line-height:1.3;
+    box-shadow:0 4px 14px rgba(30,30,30,.12);
+    opacity:0;transform:translateY(4px) scale(.96);transform-origin:bottom right;
+    transition:opacity .3s ease,transform .3s cubic-bezier(.34,1.56,.64,1);
+    pointer-events:none;
+  }
+  .kona-bubble.on{opacity:1;transform:translateY(0) scale(1)}
+  .kona-bubble::after{
+    content:"";position:absolute;right:16px;bottom:-8px;width:14px;height:14px;
+    background:#fff;border-right:1.5px solid #22303a;border-bottom:1.5px solid #22303a;
+    transform:rotate(45deg);border-bottom-right-radius:4px;
+  }
+  html.motion-off .kona-bubble{transition:none}
   @media (max-width:640px){
     .kona3d-wrap canvas{width:132px;height:132px}
+    .kona-bubble{max-width:134px;font-size:.78rem;right:68%}
   }
   .page-head p{color:var(--muted);font-size:.9rem;margin-top:9px;display:flex;align-items:center;gap:7px}
   .live-dot{
@@ -337,6 +354,19 @@
   .tl-detail{margin-top:11px;font-size:.88rem;color:var(--ink);min-height:1.3em}
   .tl-detail strong{color:#3e7d4e}
 
+  /* ---------- behavior timeline (Behaviors) ---------- */
+  .btl-chart{display:flex;align-items:flex-end;gap:6px;height:132px;margin-top:8px}
+  .btl-col{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+  .btl-val{font-size:.72rem;font-weight:700;color:#2e6f8e;margin-bottom:4px;white-space:nowrap}
+  .btl-bar{
+    width:min(38px,82%);background:#2e6f8e;border:none;border-radius:6px 6px 3px 3px;
+    min-height:3px;cursor:pointer;padding:0;opacity:.85;transition:opacity .15s ease;
+  }
+  .btl-bar:hover{opacity:1}
+  .btl-bar.sel{opacity:1;box-shadow:0 0 0 2px #fff,0 0 0 4px #2e6f8e}
+  .btl-lab{font-size:.68rem;color:var(--muted);margin-top:6px;white-space:nowrap}
+  #btlDetail strong{color:#2e6f8e}
+
   /* ---------- calendar heatmap ---------- */
   .heat-head{
     display:flex;justify-content:space-between;align-items:center;
@@ -452,41 +482,6 @@
     background:var(--wash);border:1px solid var(--washb);border-radius:99px;
     padding:6px 14px;font-size:.88rem;font-weight:600;color:var(--accent);
   }
-  .boop-row{
-    display:flex;align-items:center;gap:14px;flex-wrap:wrap;
-    margin-top:18px;padding-top:16px;border-top:1px solid var(--card-border);
-  }
-  .boop-wrap{position:relative;display:inline-block}
-  .boop-btn{
-    appearance:none;border:none;cursor:pointer;font:inherit;
-    background:var(--accent);color:#fff;font-weight:700;font-size:.95rem;
-    padding:10px 20px;border-radius:99px;
-    box-shadow:0 3px 10px rgba(11,43,47,.25);
-    transition:transform .15s ease;
-  }
-  .boop-btn:hover{transform:translateY(-1px)}
-  .boop-btn:active{transform:scale(.96)}
-  .boop-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-  .boop-msg{font-weight:600;color:var(--ink);min-height:1.2em}
-  .boop-count{color:var(--muted);font-size:.88rem}
-  .boop-pop{
-    position:absolute;left:50%;top:-6px;pointer-events:none;
-    font-size:1.15rem;transform:translateX(-50%);
-    animation:boopPop .7s ease-out forwards;
-  }
-  @keyframes boopPop{
-    0%{opacity:0;transform:translate(-50%,6px) scale(.5)}
-    25%{opacity:1}
-    100%{opacity:0;transform:translate(-50%,-30px) scale(1.35) rotate(14deg)}
-  }
-
-  /* ---------- scroll reveal ---------- */
-  .reveal{opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s ease}
-  .reveal.in{opacity:1;transform:none}
-
-  html.motion-off .marquee-track{animation:none}
-  html.motion-off .boop-pop{animation:none;opacity:0}
-  html.motion-off .boop-btn{transition:none}
   html.motion-off .reveal{opacity:1;transform:none;transition:none}
 
 
@@ -580,9 +575,9 @@
       <div class="title-rule" aria-hidden="true"></div>
       <p><span class="live-dot" aria-hidden="true"></span><span id="pageUpdated">Loading Kona's latest stats…</span></p>
     </div>
-    <div class="kona3d-wrap" id="kona3dWrap" aria-hidden="true">
+    <div class="kona3d-wrap" id="kona3dWrap">
+      <div class="kona-bubble" id="konaBubble" aria-hidden="true">Welcome to my page!</div>
       <canvas id="kona3d"></canvas>
-      <div class="kona3d-label">3D Kona</div>
     </div>
     <button id="motionToggle" class="motion-toggle" type="button" aria-pressed="true">Motion: On</button>
   </div>
@@ -692,13 +687,6 @@
           <span class="chip" id="aboutWeekChip">Steps this week</span>
           <span class="chip" id="aboutSleepChip">Last night's sleep</span>
           <span class="chip" id="aboutStreakChip">Goal streak</span>
-        </div>
-        <div class="boop-row">
-          <span class="boop-wrap">
-            <button class="boop-btn" id="boopBtn" type="button">Boop Kona 🐾</button>
-          </span>
-          <span class="boop-msg" id="boopMsg" aria-live="polite"></span>
-          <span class="boop-count" id="boopCount"></span>
         </div>
       </div>
     </section>
@@ -868,6 +856,20 @@
       </div>
       <div class="grid reveal" id="behaviorGrid"></div>
       <p class="sub" id="behaviorNote"></p>
+
+      <h2><svg class="hicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Behavior timeline</h2>
+      <p class="panel-intro">Day by day, as the collar reports it. Pick a behavior — history started Dec 31, 2026 and a new bar lands with every day's pull.</p>
+      <div class="chart-card stack reveal">
+        <div class="controls">
+          <div>
+            <span class="ctl-label">Behavior</span>
+            <div class="seg" id="behaviorTlSeg"></div>
+          </div>
+        </div>
+        <div id="behaviorTimeline"></div>
+        <div class="tl-detail" id="btlDetail"></div>
+        <div class="legend">Minutes per day. Fi reports behaviors as daily totals with no timestamps, so days are the finest honest grain — there's no within-day timing to show.</div>
+      </div>
     </section>
 
     <!-- ============ HABITS ============ -->
@@ -2054,38 +2056,6 @@ function renderWalks(){
   });
 }
 
-/* ---------------- boop Kona (session-only fun) ---------------- */
-(function(){
-  const btn = $("boopBtn"), msg = $("boopMsg"), count = $("boopCount");
-  if (!btn) return;
-  const lines = [
-    "Boop!",
-    "He saw that.",
-    "Kona accepts your tribute.",
-    "A dramatic sigh. He allows it.",
-    "Boop registered. Treats pending.",
-    "He's pretending he didn't love that.",
-    "Maximum boop achieved.",
-    "The household ruler acknowledges you."
-  ];
-  const pops = ["🐾", "❤️", "🐾", "✨"];
-  let boops = 0;
-  btn.addEventListener("click", () => {
-    boops++;
-    msg.textContent = lines[(boops - 1) % lines.length];
-    count.textContent = boops === 1 ? "1 boop" : boops + " boops";
-    if (motionOn){
-      const pop = document.createElement("span");
-      pop.className = "boop-pop";
-      pop.textContent = pops[(boops - 1) % pops.length];
-      pop.setAttribute("aria-hidden", "true");
-      btn.parentElement.appendChild(pop);
-      pop.addEventListener("animationend", () => pop.remove());
-      setTimeout(() => pop.remove(), 900);
-    }
-  });
-})();
-
 /* ---------------- scroll reveal ---------------- */
 (function(){
   const els = document.querySelectorAll(".reveal");
@@ -2202,7 +2172,82 @@ function renderDayTimeline(){
 }
 
 wireSeg("walkSeg", "walk", v => { state.walk = v; renderWalks(); });
+/* ---------------- behavior timeline (Behaviors) ---------------- */
+function behaviorHistory(){
+  const hist = {};
+  if (DATA.behavior_history && typeof DATA.behavior_history === "object"){
+    Object.keys(DATA.behavior_history).forEach(k => { hist[k] = DATA.behavior_history[k]; });
+  }
+  if (!Object.keys(hist).length && DATA.behaviors && DATA.behaviors.daily){
+    const now = new Date();
+    const p = {};
+    new Intl.DateTimeFormat("en-US", { timeZone: TZ, year: "numeric", month: "numeric", day: "numeric" })
+      .formatToParts(now).forEach(x => { p[x.type] = x.value; });
+    hist[p.year + "-" + String(p.month).padStart(2, "0") + "-" + String(p.day).padStart(2, "0")] = DATA.behaviors.daily;
+  }
+  return hist;
+}
+function renderBehaviorTimeline(){
+  const seg = $("behaviorTlSeg"), box = $("behaviorTimeline"), detail = $("btlDetail");
+  if (!seg || !box || !detail) return;
+  const hist = behaviorHistory();
+  const dates = Object.keys(hist).sort();
+  const names = [];
+  dates.forEach(d => (hist[d] || []).forEach(r => { if (!names.includes(r.behavior)) names.push(r.behavior); }));
+  const order = ["Licking", "Scratching", "Barking", "Eating", "Drinking"];
+  names.sort((a, b) => (order.indexOf(a) < 0 ? 99 : order.indexOf(a)) - (order.indexOf(b) < 0 ? 99 : order.indexOf(b)));
+  if (!state.behaviorTl || !names.includes(state.behaviorTl)) state.behaviorTl = names.includes("Licking") ? "Licking" : names[0];
+  if (!seg.children.length){
+    names.forEach(n => {
+      const b = document.createElement("button");
+      b.textContent = n;
+      b.dataset.behaviorTl = n;
+      b.setAttribute("aria-pressed", n === state.behaviorTl ? "true" : "false");
+      seg.appendChild(b);
+    });
+  }
+  if (!dates.length){
+    box.innerHTML = '<div class="empty">No behavior history yet — it starts with the next collar pull.</div>';
+    detail.textContent = "";
+    return;
+  }
+  const sel = state.behaviorTl;
+  const rows = dates.map(d => {
+    const rec = (hist[d] || []).find(r => r.behavior === sel);
+    return { date: d, rec: rec || null };
+  });
+  const maxMin = Math.max(1, ...rows.map(r => (r.rec && r.rec.duration_minutes) || 0));
+  let html = '<div class="btl-chart">';
+  rows.forEach((r, i) => {
+    const mins = r.rec ? r.rec.duration_minutes : null;
+    const h = mins == null ? 0 : Math.max(3, Math.round(mins / maxMin * 88));
+    const lab = r.date.slice(5).replace("-", "/");
+    html += '<div class="btl-col">' +
+      (mins != null ? '<div class="btl-val">' + fmtDurMin(mins) + "</div>" : '<div class="btl-val">—</div>') +
+      '<button type="button" class="btl-bar" data-btl="' + i + '" style="height:' + h + 'px" aria-label="' + sel + " on " + r.date + '"></button>' +
+      '<div class="btl-lab">' + lab + "</div></div>";
+  });
+  html += "</div>";
+  box.innerHTML = html;
+  function showRow(r, btn){
+    box.querySelectorAll(".btl-bar").forEach(b => b.classList.toggle("sel", b === btn));
+    if (!r.rec){ detail.textContent = dayFmt(r.date + "T12:00:00", { weekday: "short", month: "short", day: "numeric" }) + " · no " + sel.toLowerCase() + " recorded."; return; }
+    detail.innerHTML = "<strong>" + dayFmt(r.date + "T12:00:00", { weekday: "short", month: "short", day: "numeric" }) + "</strong> · " + sel + " · " +
+      (r.rec.duration_minutes != null ? fmtDurMin(r.rec.duration_minutes) : "—") +
+      (r.rec.events != null ? " · " + fmt(r.rec.events) + (r.rec.events === 1 ? " time" : " times") : "");
+  }
+  box.querySelectorAll(".btl-bar").forEach(btn => {
+    const r = rows[parseInt(btn.dataset.btl, 10)];
+    btn.addEventListener("click", () => showRow(r, btn));
+    btn.addEventListener("mouseenter", () => showRow(r, btn));
+  });
+  const last = rows[rows.length - 1];
+  const lastBtn = box.querySelectorAll(".btl-bar")[rows.length - 1];
+  if (last) showRow(last, lastBtn);
+}
+
 wireSeg("behaviorSeg", "behavior", v => { state.behavior = v; renderBehaviors(); });
+wireSeg("behaviorTlSeg", "behaviorTl", v => { state.behaviorTl = v; renderBehaviorTimeline(); });
 
 fetch("./kona-stats.json", { cache: "no-store" })
   .then(r => { if (!r.ok) throw new Error("bad response"); return r.json(); })
@@ -2214,6 +2259,7 @@ fetch("./kona-stats.json", { cache: "no-store" })
     renderHeatmap();
     renderHealth();
     renderBehaviors();
+    renderBehaviorTimeline();
     renderHabits();
     renderWalks();
     renderDayTimeline();
@@ -2230,13 +2276,15 @@ fetch("./kona-stats.json", { cache: "no-store" })
 </script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
 <script>
-/* ---- 3D Kona v3: polygon Kona modeled from his photos, real Shiba build.
-   Segmented torso (deep chest, waist, tucked belly), defined neck and legs,
-   black-and-tan markings, red harness + navy Fi collar. Any failure hides
-   the wrap and leaves the page alone. */
+/* ---- 3D Kona v4: modeled from his photos, best-effort 1:1.
+   Lean Shiba build (neck, waist pinch, tucked belly, longer legs), a face
+   with black cap / tan cheeks / blunt cream muzzle, a real red harness
+   (girth + trim, back panel, grab handle, chest Y, buckles), drag to spin,
+   click to boop. Any failure hides the wrap and leaves the page alone. */
 (function(){
   var wrap = document.getElementById("kona3dWrap");
   var canvas = document.getElementById("kona3d");
+  var bubble = document.getElementById("konaBubble");
   if (!wrap || !canvas || typeof THREE === "undefined"){ if (wrap) wrap.style.display = "none"; return; }
   try {
     var renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
@@ -2245,8 +2293,8 @@ fetch("./kona-stats.json", { cache: "no-store" })
 
     var scene = new THREE.Scene();
     var camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
-    camera.position.set(5.2, 2.6, 5.6);
-    camera.lookAt(0.1, 1.08, 0);
+    camera.position.set(5.4, 2.7, 5.8);
+    camera.lookAt(0.15, 1.12, 0);
 
     scene.add(new THREE.HemisphereLight(0xfff6e6, 0x8a6a4a, 0.95));
     var key = new THREE.DirectionalLight(0xffffff, 0.85);
@@ -2274,7 +2322,6 @@ fetch("./kona-stats.json", { cache: "no-store" })
 
     var dog = new THREE.Group();
 
-    /* ground shadow */
     var shadow = new THREE.Mesh(
       new THREE.CircleGeometry(1.6, 24),
       new THREE.MeshBasicMaterial({ color: 0x3a2c1c, transparent: true, opacity: 0.13 })
@@ -2284,95 +2331,182 @@ fetch("./kona-stats.json", { cache: "no-store" })
     shadow.scale.set(1.35, 0.68, 1);
     dog.add(shadow);
 
-    /* torso in segments: deep chest, narrower waist, tucked belly */
-    dog.add(part(new THREE.SphereGeometry(0.85, 9, 7), BLACK, 0.52, 1.32, 0, 0.72, 0.74, 0.58));   /* chest/shoulders */
-    dog.add(part(new THREE.SphereGeometry(0.85, 9, 7), BLACK, -0.08, 1.36, 0, 0.82, 0.66, 0.54));  /* waist */
-    dog.add(part(new THREE.SphereGeometry(0.85, 9, 7), BLACK, -0.62, 1.38, 0, 0.7, 0.7, 0.56));    /* rear */
-    dog.add(part(new THREE.SphereGeometry(0.8, 9, 7), CREAM, -0.05, 1.1, 0, 1.0, 0.4, 0.44));      /* tucked underside */
-    dog.add(part(new THREE.SphereGeometry(0.62, 8, 6), CREAM, 0.6, 1.16, 0, 0.8, 0.9, 0.66));      /* chest front */
-    [-0.33, 0.33].forEach(function(z){
-      dog.add(part(new THREE.SphereGeometry(0.6, 8, 6), BLACK, -0.8, 1.18, z, 0.6, 0.78, 0.36));   /* haunches */
+    /* torso: deep chest, pinched waist, tucked belly */
+    dog.add(part(new THREE.SphereGeometry(0.85, 9, 7), BLACK, 0.52, 1.34, 0, 0.72, 0.68, 0.56));
+    dog.add(part(new THREE.SphereGeometry(0.85, 9, 7), BLACK, -0.08, 1.38, 0, 0.82, 0.58, 0.47));
+    dog.add(part(new THREE.SphereGeometry(0.85, 9, 7), BLACK, -0.62, 1.4, 0, 0.7, 0.62, 0.52));
+    dog.add(part(new THREE.SphereGeometry(0.8, 9, 7), CREAM, -0.05, 1.16, 0, 1.0, 0.32, 0.4, 0, 0, 0.06));
+    dog.add(part(new THREE.SphereGeometry(0.62, 8, 6), CREAM, 0.6, 1.18, 0, 0.78, 0.85, 0.62));
+    [-0.31, 0.31].forEach(function(z){
+      dog.add(part(new THREE.SphereGeometry(0.6, 8, 6), BLACK, -0.8, 1.2, z, 0.58, 0.72, 0.32));
     });
-    /* defined neck + ruff */
-    dog.add(part(new THREE.SphereGeometry(0.5, 8, 6), BLACK, 1.0, 1.62, 0, 0.78, 0.95, 0.7));
-    dog.add(part(new THREE.ConeGeometry(0.42, 0.6, 8), CREAM, 0.92, 1.42, 0, 1, 1, 1, 0, 0, -0.5));
+    /* real neck segment + ruff */
+    dog.add(part(new THREE.CylinderGeometry(0.19, 0.3, 0.62, 8), BLACK, 1.04, 1.68, 0, 1, 1, 1, 0, 0, -0.62));
+    dog.add(part(new THREE.ConeGeometry(0.4, 0.55, 8), CREAM, 0.94, 1.46, 0, 1, 1, 1, 0, 0, -0.5));
 
-    /* legs: two sturdy segments, cream paws */
+    /* legs: longer, sturdy */
     [[0.74, 0.28], [0.74, -0.28], [-0.74, 0.29], [-0.74, -0.29]].forEach(function(p){
-      dog.add(part(new THREE.CylinderGeometry(0.1, 0.082, 0.55, 6), BLACK, p[0], 0.78, p[1]));
-      dog.add(part(new THREE.CylinderGeometry(0.068, 0.056, 0.52, 6), TAN, p[0], 0.3, p[1]));
+      dog.add(part(new THREE.CylinderGeometry(0.1, 0.082, 0.6, 6), BLACK, p[0], 0.84, p[1]));
+      dog.add(part(new THREE.CylinderGeometry(0.068, 0.056, 0.56, 6), TAN, p[0], 0.32, p[1]));
       dog.add(part(new THREE.BoxGeometry(0.27, 0.09, 0.14), CREAM, p[0] + 0.05, 0.045, p[1]));
     });
 
-    /* red harness fitted to the chest */
-    dog.add(part(new THREE.TorusGeometry(0.57, 0.048, 6, 20), RED, 0.4, 1.31, 0, 0.88, 1.12, 1, 0, Math.PI / 2, 0));
-    dog.add(part(new THREE.BoxGeometry(0.08, 0.72, 0.1), RED, 0.98, 1.12, 0, 1, 1, 1, 0, 0, 0.3));
-    dog.add(part(new THREE.BoxGeometry(0.78, 0.08, 0.11), RED, 0.15, 1.92, 0, 1, 1, 1, 0, 0, -0.03));
-    dog.add(part(new THREE.TorusGeometry(0.12, 0.03, 5, 12), RED_D, 0.14, 2.0, 0, 1, 1, 1, 0, 0, 0));
-    [0.52, -0.52].forEach(function(z){
-      dog.add(part(new THREE.BoxGeometry(0.1, 0.13, 0.04), STEEL, 0.4, 1.18, z));
+    /* ---- the harness (red, black trim, like his photo) ---- */
+    dog.add(part(new THREE.TorusGeometry(0.56, 0.048, 6, 20), RED, 0.42, 1.32, 0, 0.9, 1.12, 1, 0, Math.PI / 2, 0));       /* girth strap */
+    [0.35, 0.49].forEach(function(x){
+      dog.add(part(new THREE.TorusGeometry(0.56, 0.016, 4, 20), BLACK_D, x, 1.32, 0, 0.9, 1.12, 1, 0, Math.PI / 2, 0));   /* strap edging */
+    });
+    dog.add(part(new THREE.BoxGeometry(0.54, 0.03, 0.38), BLACK_D, 0.1, 1.93, 0, 1, 1, 1, 0, 0, -0.03));                 /* back panel trim */
+    dog.add(part(new THREE.BoxGeometry(0.5, 0.055, 0.34), RED, 0.1, 1.97, 0, 1, 1, 1, 0, 0, -0.03));                      /* back panel */
+    dog.add(part(new THREE.TorusGeometry(0.12, 0.03, 5, 12), RED_D, 0.08, 2.06, 0, 1, 1, 1, 0, 0, 0));                    /* grab handle */
+    dog.add(part(new THREE.TorusGeometry(0.05, 0.014, 4, 10), STEEL, 0.34, 2.0, 0, 1, 1, 1, Math.PI / 2, 0, 0));          /* D-ring */
+    dog.add(part(new THREE.BoxGeometry(0.1, 0.3, 0.12), RED, 0.94, 1.04, 0, 1, 1, 1, 0, 0, 0.25));                         /* sternum plate */
+    [0.2, -0.2].forEach(function(z){
+      dog.add(part(new THREE.BoxGeometry(0.07, 0.52, 0.09), RED, 1.02, 1.44, z, 1, 1, 1, z > 0 ? -0.5 : 0.5, 0, 0.35));   /* chest Y arms */
+    });
+    dog.add(part(new THREE.BoxGeometry(0.5, 0.07, 0.09), RED, 0.64, 0.8, 0, 1, 1, 1, 0, 0, 0.12));                        /* belly connector */
+    [0.53, -0.53].forEach(function(z){
+      dog.add(part(new THREE.BoxGeometry(0.13, 0.17, 0.05), BLACK_D, 0.42, 1.2, z));                                       /* side buckles */
     });
 
     /* navy collar + Fi module */
-    dog.add(part(new THREE.CylinderGeometry(0.31, 0.33, 0.1, 12, 1, true), NAVY, 1.14, 1.72, 0, 1, 1, 1, 0, 0, -0.6, true));
-    dog.add(part(new THREE.BoxGeometry(0.16, 0.12, 0.07), STEEL, 1.2, 1.63, 0.29, 1, 1, 1, 0, 0.5, -0.3));
+    dog.add(part(new THREE.CylinderGeometry(0.3, 0.32, 0.1, 12, 1, true), NAVY, 1.16, 1.78, 0, 1, 1, 1, 0, 0, -0.6, true));
+    dog.add(part(new THREE.BoxGeometry(0.16, 0.12, 0.07), STEEL, 1.22, 1.69, 0.28, 1, 1, 1, 0, 0.5, -0.3));
 
-    /* head: carried high on the neck, black cap, tan cheeks, cream muzzle */
+    /* ---- head: his face, best-effort 1:1 (group scaled down ~15%) ---- */
     var head = new THREE.Group();
-    head.position.set(1.44, 1.98, 0);
+    head.position.set(1.46, 2.02, 0);
+    head.scale.setScalar(0.86);
     head.rotation.y = 0.3;
     head.rotation.z = -0.04;
-    head.add(part(new THREE.SphereGeometry(0.52, 9, 7), BLACK, 0, 0, 0, 0.98, 0.92, 0.85));
-    [0.26, -0.26].forEach(function(z){
-      head.add(part(new THREE.SphereGeometry(0.32, 7, 6), TAN, 0.15, -0.15, z, 1, 0.95, 0.6));     /* cheeks */
+    var headBaseTilt = -0.04;
+    head.add(part(new THREE.SphereGeometry(0.52, 9, 7), BLACK, 0, 0, 0, 1.0, 0.92, 0.87));                              /* skull / black cap */
+    head.add(part(new THREE.SphereGeometry(0.3, 7, 6), BLACK, 0.3, 0.16, 0, 0.85, 0.7, 0.9));                            /* forehead into the stop */
+    [0.28, -0.28].forEach(function(z){
+      head.add(part(new THREE.SphereGeometry(0.34, 7, 6), TAN, 0.12, -0.18, z, 1, 0.95, 0.62));                          /* full tan cheeks */
     });
-    head.add(part(new THREE.SphereGeometry(0.34, 8, 6), CREAM, 0.2, -0.28, 0, 0.95, 0.6, 0.78));    /* jaw */
-    head.add(part(new THREE.CylinderGeometry(0.11, 0.175, 0.34, 6), CREAM, 0.53, -0.16, 0, 1, 1, 1, 0, 0, Math.PI / 2)); /* muzzle */
-    head.add(part(new THREE.BoxGeometry(0.11, 0.09, 0.13), NOSE, 0.72, -0.1, 0));                  /* nose */
-    [0.26, -0.26].forEach(function(z){
-      head.add(part(new THREE.SphereGeometry(0.05, 6, 5), NOSE, 0.43, 0.09, z, 1, 0.72, 0.55, z > 0 ? 0.3 : -0.3, 0, 0)); /* almond eyes */
-      head.add(part(new THREE.SphereGeometry(0.058, 6, 4), TAN_L, 0.45, 0.25, z * 0.92, 1, 0.5, 0.8));                    /* brow dots */
+    head.add(part(new THREE.SphereGeometry(0.32, 8, 6), CREAM, 0.2, -0.3, 0, 0.95, 0.55, 0.75));                         /* jaw */
+    head.add(part(new THREE.BoxGeometry(0.26, 0.2, 0.26), CREAM, 0.48, -0.17, 0));                                       /* muzzle base */
+    head.add(part(new THREE.CylinderGeometry(0.1, 0.16, 0.26, 6), CREAM, 0.62, -0.15, 0, 1, 1, 1, 0, 0, Math.PI / 2));   /* blunt muzzle */
+    head.add(part(new THREE.BoxGeometry(0.13, 0.11, 0.16), NOSE, 0.76, -0.09, 0));                                       /* nose leather */
+    head.add(part(new THREE.BoxGeometry(0.22, 0.025, 0.18), BLACK_D, 0.52, -0.3, 0));                                    /* mouth line */
+    [0.27, -0.27].forEach(function(z){
+      head.add(part(new THREE.SphereGeometry(0.05, 6, 5), NOSE, 0.44, 0.1, z, 1, 0.72, 0.55, z > 0 ? 0.3 : -0.3, 0, 0));  /* almond eyes */
+      head.add(part(new THREE.SphereGeometry(0.05, 6, 4), TAN, 0.46, 0.26, z * 0.93, 1, 0.45, 0.75));                    /* brow dots */
     });
     [0.27, -0.27].forEach(function(z){
-      head.add(part(new THREE.ConeGeometry(0.155, 0.44, 5), BLACK_D, -0.1, 0.54, z, 1, 1, 0.55, z > 0 ? 0.22 : -0.22, 0, -0.12)); /* ears */
-      head.add(part(new THREE.ConeGeometry(0.085, 0.26, 5), TAN, -0.04, 0.51, z * 0.96, 1, 1, 0.5, z > 0 ? 0.22 : -0.22, 0, -0.12)); /* inner ear */
+      head.add(part(new THREE.ConeGeometry(0.16, 0.48, 5), BLACK_D, -0.12, 0.55, z, 1, 1, 0.5, z > 0 ? 0.24 : -0.24, 0, -0.18)); /* ears, forward tilt */
+      head.add(part(new THREE.ConeGeometry(0.09, 0.28, 5), TAN, -0.05, 0.52, z * 0.96, 1, 1, 0.48, z > 0 ? 0.24 : -0.24, 0, -0.18)); /* inner ear */
     });
     dog.add(head);
 
-    /* curled tail: tube along a spiral curve, cream underside */
+    /* curled tail in a wag-able group */
+    var tailGroup = new THREE.Group();
+    tailGroup.position.set(-1.16, 1.6, 0);
     var tailPts = [
-      new THREE.Vector3(-1.18, 1.58, 0),
-      new THREE.Vector3(-1.48, 1.88, 0),
-      new THREE.Vector3(-1.4, 2.2, 0),
-      new THREE.Vector3(-1.04, 2.3, 0),
-      new THREE.Vector3(-0.8, 2.06, 0)
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(-0.3, 0.28, 0),
+      new THREE.Vector3(-0.24, 0.6, 0),
+      new THREE.Vector3(0.14, 0.7, 0),
+      new THREE.Vector3(0.36, 0.46, 0)
     ];
     var tailCurve = new THREE.CatmullRomCurve3(tailPts);
-    dog.add(new THREE.Mesh(new THREE.TubeGeometry(tailCurve, 20, 0.13, 7), mat(BLACK)));
+    tailGroup.add(new THREE.Mesh(new THREE.TubeGeometry(tailCurve, 20, 0.13, 7), mat(BLACK)));
     var underPts = tailPts.map(function(p){ return new THREE.Vector3(p.x, p.y - 0.07, p.z); });
-    dog.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(underPts), 20, 0.08, 6), mat(CREAM)));
-    dog.add(part(new THREE.SphereGeometry(0.13, 7, 6), BLACK, -1.18, 1.58, 0));
-    dog.add(part(new THREE.SphereGeometry(0.12, 7, 6), BLACK, -0.8, 2.06, 0));
+    tailGroup.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(underPts), 20, 0.08, 6), mat(CREAM)));
+    var cap1 = part(new THREE.SphereGeometry(0.13, 7, 6), BLACK, 0, 0, 0); tailGroup.add(cap1);
+    var cap2 = part(new THREE.SphereGeometry(0.12, 7, 6), BLACK, 0.36, 0.46, 0); tailGroup.add(cap2);
+    dog.add(tailGroup);
 
     dog.rotation.y = -0.5;
     scene.add(dog);
 
+    /* ---------- speech bubble ---------- */
+    var lines = [
+      "Welcome to my page!",
+      "These are my real collar stats.",
+      "I take my walks very seriously.",
+      "Professional napper. Part-time licker.",
+      "Drag me around. I don't mind.",
+      "Boop my nose. I dare you."
+    ];
+    var boopLines = ["Boop!", "He saw that.", "Boop registered. Treats pending.", "A dramatic sigh. He allows it.", "Maximum boop achieved."];
+    var li = 0, boops = 0, boopAt = -1e9, bubbleHoldUntil = 0;
+    function say(text){
+      if (!bubble) return;
+      bubble.textContent = text;
+      bubble.classList.add("on");
+    }
+    if (bubble){
+      setTimeout(function(){ say(lines[0]); }, 700);
+      setInterval(function(){
+        if (performance.now() < bubbleHoldUntil) return;
+        li = (li + 1) % lines.length;
+        bubble.classList.remove("on");
+        setTimeout(function(){ say(lines[li]); }, 320);
+      }, 5200);
+    }
+
+    /* ---------- drag to spin + click to boop ---------- */
+    var angle = -0.5, dragging = false, lastX = 0, lastInteract = 0;
+    var downX = 0, downY = 0, downT = 0, moved = 0;
+    canvas.style.touchAction = "none";
+    canvas.style.cursor = "grab";
+    canvas.addEventListener("pointerdown", function(e){
+      dragging = true; moved = 0;
+      lastX = e.clientX; downX = e.clientX; downY = e.clientY; downT = performance.now();
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+      canvas.style.cursor = "grabbing";
+    });
+    canvas.addEventListener("pointermove", function(e){
+      if (!dragging) return;
+      var dx = e.clientX - lastX;
+      lastX = e.clientX;
+      moved += Math.abs(dx) + Math.abs(e.clientY - downY) * 0.01;
+      angle += dx * 0.012;
+      lastInteract = performance.now();
+    });
+    function endDrag(e){
+      if (!dragging) return;
+      dragging = false;
+      canvas.style.cursor = "grab";
+      lastInteract = performance.now();
+      if (moved < 6 && performance.now() - downT < 400){
+        boops++;
+        boopAt = performance.now();
+        bubbleHoldUntil = boopAt + 2600;
+        say(boopLines[(boops - 1) % boopLines.length] + (boops > 1 ? " (×" + boops + ")" : ""));
+      }
+    }
+    canvas.addEventListener("pointerup", endDrag);
+    canvas.addEventListener("pointercancel", endDrag);
+
+    /* ---------- render loop ---------- */
     var inView = true;
     if ("IntersectionObserver" in window){
       new IntersectionObserver(function(en){ inView = en[0].isIntersecting; }, { threshold: 0.05 }).observe(canvas);
     }
-    var last = performance.now(), angle = -0.5;
+    var last = performance.now();
     function frame(now){
       requestAnimationFrame(frame);
       var dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       if (document.hidden || !inView) return;
       var off = document.documentElement.classList.contains("motion-off");
-      if (!off){
-        angle += dt * 0.3;
-        dog.rotation.y = angle;
-        dog.position.y = Math.sin(now / 900) * 0.03;
+      if (!dragging && !off && now - lastInteract > 2500) angle += dt * 0.3;
+      dog.rotation.y = angle;
+      var hop = 0;
+      var sinceBoop = now - boopAt;
+      if (sinceBoop < 550){
+        var t = sinceBoop / 550;
+        hop = Math.sin(t * Math.PI) * 0.09;
+        tailGroup.rotation.y = Math.sin(now / 28) * 0.22;
+        head.rotation.z = headBaseTilt - Math.sin(t * Math.PI) * 0.1;
+      } else {
+        tailGroup.rotation.y *= 0.9;
+        head.rotation.z = headBaseTilt;
       }
+      dog.position.y = (off ? 0 : Math.sin(now / 900) * 0.03) + hop;
       renderer.render(scene, camera);
     }
     requestAnimationFrame(frame);

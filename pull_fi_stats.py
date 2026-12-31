@@ -657,6 +657,7 @@ def main() -> int:
                 "monthly": clean_rest_summary(rest_data.get("monthlyStat")),
             },
             "behaviors": behaviors,
+            "behavior_history": update_behavior_history(behaviors),
             "walks": merge_walk_history(build_walks(walks_data)),
             "device": device_out or None,
         }
@@ -668,6 +669,34 @@ def main() -> int:
 
     print(f"Wrote {OUT_PATH}")
     return 0
+
+
+MAX_BEHAVIOR_DAYS = 30
+
+
+def update_behavior_history(behaviors: dict | None) -> dict:
+    """Record each day's behavior totals (America/New_York date) into a
+    rolling history so the page can chart behaviors day by day. Fi reports
+    behaviors as daily totals only — no timestamps — so days are the finest
+    honest grain. Merges with the previously written file; newest pull of a
+    day wins; capped at MAX_BEHAVIOR_DAYS days."""
+    history = {}
+    try:
+        if OUT_PATH.exists():
+            prev = json.loads(OUT_PATH.read_text(encoding="utf-8"))
+            if isinstance(prev.get("behavior_history"), dict):
+                history = prev["behavior_history"]
+    except Exception:
+        pass
+    if behaviors and behaviors.get("daily"):
+        try:
+            from zoneinfo import ZoneInfo
+            today = datetime.now(ZoneInfo("America/New_York")).date().isoformat()
+        except Exception:
+            today = datetime.now(timezone.utc).date().isoformat()
+        history[today] = behaviors["daily"]
+    keys = sorted(history.keys())[-MAX_BEHAVIOR_DAYS:]
+    return {k: history[k] for k in keys}
 
 
 MAX_WALKS_KEPT = 60
