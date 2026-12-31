@@ -1,5 +1,5 @@
 {
-  "pulled_at": "2026-12-31T14:35:46.112689+00:00",
+  "pulled_at": "2026-12-31T16:24:52.466645+00:00",
   "profile": {
     "name": "Kona",
     "breed": "Shiba Inu",
@@ -18,13 +18,13 @@
     "daily": {
       "start": "2026-12-31T05:00:00.000Z",
       "end": "2027-01-01T04:59:59.999Z",
-      "totalSteps": 2485,
+      "totalSteps": 6021,
       "stepGoal": 12500,
-      "totalDistance": 0,
+      "totalDistance": 685,
       "dailySteps": [
         {
           "date": "2026-12-31T05:00:00.000Z",
-          "totalSteps": 2485,
+          "totalSteps": 6021,
           "stepGoal": 12500
         }
       ]
@@ -32,9 +32,9 @@
     "weekly": {
       "start": "2026-12-28T05:00:00.000Z",
       "end": "2027-01-04T04:59:59.999Z",
-      "totalSteps": 17791,
+      "totalSteps": 21327,
       "stepGoal": 87500,
-      "totalDistance": 466,
+      "totalDistance": 1151,
       "dailySteps": [
         {
           "date": "2026-12-28T05:00:00.000Z",
@@ -53,7 +53,7 @@
         },
         {
           "date": "2026-12-31T05:00:00.000Z",
-          "totalSteps": 2485,
+          "totalSteps": 6021,
           "stepGoal": 12500
         },
         {
@@ -76,9 +76,9 @@
     "monthly": {
       "start": "2026-12-01T05:00:00.000Z",
       "end": "2027-01-01T04:59:59.999Z",
-      "totalSteps": 248991,
+      "totalSteps": 252527,
       "stepGoal": 387500,
-      "totalDistance": 29283,
+      "totalDistance": 29968,
       "dailySteps": [
         {
           "date": "2026-12-01T05:00:00.000Z",
@@ -232,7 +232,7 @@
         },
         {
           "date": "2026-12-31T05:00:00.000Z",
-          "totalSteps": 2485,
+          "totalSteps": 6021,
           "stepGoal": 12500
         }
       ]
@@ -240,22 +240,87 @@
   },
   "sleep": {
     "daily": {
-      "sleepSecondsTotal": 31027,
-      "napSecondsTotal": 0,
-      "restSecondsTotal": 31027
+      "sleepSecondsTotal": 31013,
+      "napSecondsTotal": 3915,
+      "restSecondsTotal": 34928
     },
     "weekly": {
-      "sleepSecondsTotal": 133185,
-      "napSecondsTotal": 97849,
-      "restSecondsTotal": 231034
+      "sleepSecondsTotal": 133172,
+      "napSecondsTotal": 101763,
+      "restSecondsTotal": 234935
     },
     "monthly": {
-      "sleepSecondsTotal": 1493312,
-      "napSecondsTotal": 793701,
-      "restSecondsTotal": 2287013
+      "sleepSecondsTotal": 1493299,
+      "napSecondsTotal": 797615,
+      "restSecondsTotal": 2290914
     }
   },
+  "behaviors": {
+    "daily": [
+      {
+        "behavior": "Licking",
+        "events": 27,
+        "duration_minutes": 23
+      },
+      {
+        "behavior": "Scratching",
+        "events": 7,
+        "duration_minutes": 1
+      },
+      {
+        "behavior": "Barking",
+        "events": 4,
+        "duration_minutes": 0
+      },
+      {
+        "behavior": "Drinking",
+        "events": 1,
+        "duration_minutes": 0
+      }
+    ],
+    "weekly": [
+      {
+        "behavior": "Barking",
+        "events": 14,
+        "duration_minutes": null
+      },
+      {
+        "behavior": "Eating",
+        "events": 6,
+        "duration_minutes": null
+      },
+      {
+        "behavior": "Drinking",
+        "events": 10,
+        "duration_minutes": null
+      }
+    ],
+    "monthly": [
+      {
+        "behavior": "Barking",
+        "events": 10,
+        "duration_minutes": null
+      },
+      {
+        "behavior": "Eating",
+        "events": 4,
+        "duration_minutes": null
+      },
+      {
+        "behavior": "Drinking",
+        "events": 6,
+        "duration_minutes": null
+      }
+    ]
+  },
   "walks": [
+    {
+      "start": "2026-12-31T14:37:34.262Z",
+      "end": "2026-12-31T15:01:05.382Z",
+      "duration_seconds": 1411,
+      "distance": 685,
+      "total_steps": 2788
+    },
     {
       "start": "2026-12-30T14:42:50.564Z",
       "end": "2026-12-30T14:52:43.193Z",
