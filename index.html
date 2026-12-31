@@ -2230,9 +2230,10 @@ fetch("./kona-stats.json", { cache: "no-store" })
 </script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
 <script>
-/* ---- 3D Kona v2: polygon Kona modeled from his photos.
-   Black-and-tan Shiba: black saddle/cap/ears, tan points, cream urajiro,
-   red harness + navy collar with Fi module. Any failure hides the wrap. */
+/* ---- 3D Kona v3: polygon Kona modeled from his photos, real Shiba build.
+   Segmented torso (deep chest, waist, tucked belly), defined neck and legs,
+   black-and-tan markings, red harness + navy Fi collar. Any failure hides
+   the wrap and leaves the page alone. */
 (function(){
   var wrap = document.getElementById("kona3dWrap");
   var canvas = document.getElementById("kona3d");
@@ -2244,8 +2245,8 @@ fetch("./kona-stats.json", { cache: "no-store" })
 
     var scene = new THREE.Scene();
     var camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
-    camera.position.set(4.9, 2.5, 5.3);
-    camera.lookAt(0, 1.02, 0);
+    camera.position.set(5.2, 2.6, 5.6);
+    camera.lookAt(0.1, 1.08, 0);
 
     scene.add(new THREE.HemisphereLight(0xfff6e6, 0x8a6a4a, 0.95));
     var key = new THREE.DirectionalLight(0xffffff, 0.85);
@@ -2280,77 +2281,78 @@ fetch("./kona-stats.json", { cache: "no-store" })
     );
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.y = 0.02;
-    shadow.scale.set(1.32, 0.7, 1);
+    shadow.scale.set(1.35, 0.68, 1);
     dog.add(shadow);
 
-    /* torso: black saddle over cream underside */
-    dog.add(part(new THREE.SphereGeometry(1, 10, 8), BLACK, 0, 1.14, 0, 1.34, 0.78, 0.6));
-    dog.add(part(new THREE.SphereGeometry(0.9, 9, 7), CREAM, 0.1, 0.88, 0, 1.05, 0.42, 0.47));
-    dog.add(part(new THREE.SphereGeometry(0.72, 9, 7), CREAM, 0.68, 1.0, 0, 0.66, 0.7, 0.5));   /* chest */
-    dog.add(part(new THREE.SphereGeometry(0.8, 9, 7), BLACK, 0.66, 1.22, 0, 0.62, 0.64, 0.55));     /* shoulder mass */
-    [-0.36, 0.36].forEach(function(z){
-      dog.add(part(new THREE.SphereGeometry(0.62, 8, 6), BLACK, -0.82, 1.06, z, 0.55, 0.68, 0.33)); /* haunches */
+    /* torso in segments: deep chest, narrower waist, tucked belly */
+    dog.add(part(new THREE.SphereGeometry(0.85, 9, 7), BLACK, 0.52, 1.32, 0, 0.72, 0.74, 0.58));   /* chest/shoulders */
+    dog.add(part(new THREE.SphereGeometry(0.85, 9, 7), BLACK, -0.08, 1.36, 0, 0.82, 0.66, 0.54));  /* waist */
+    dog.add(part(new THREE.SphereGeometry(0.85, 9, 7), BLACK, -0.62, 1.38, 0, 0.7, 0.7, 0.56));    /* rear */
+    dog.add(part(new THREE.SphereGeometry(0.8, 9, 7), CREAM, -0.05, 1.1, 0, 1.0, 0.4, 0.44));      /* tucked underside */
+    dog.add(part(new THREE.SphereGeometry(0.62, 8, 6), CREAM, 0.6, 1.16, 0, 0.8, 0.9, 0.66));      /* chest front */
+    [-0.33, 0.33].forEach(function(z){
+      dog.add(part(new THREE.SphereGeometry(0.6, 8, 6), BLACK, -0.8, 1.18, z, 0.6, 0.78, 0.36));   /* haunches */
     });
-    /* neck ruff (cream, shiba mane) */
-    dog.add(part(new THREE.ConeGeometry(0.45, 0.66, 8), CREAM, 0.95, 1.24, 0, 1, 1, 1, 0, 0, -0.55));
+    /* defined neck + ruff */
+    dog.add(part(new THREE.SphereGeometry(0.5, 8, 6), BLACK, 1.0, 1.62, 0, 0.78, 0.95, 0.7));
+    dog.add(part(new THREE.ConeGeometry(0.42, 0.6, 8), CREAM, 0.92, 1.42, 0, 1, 1, 1, 0, 0, -0.5));
 
-    /* legs: dark upper, tan lower, cream paws */
-    [[0.8, 0.3, true], [0.8, -0.3, true], [-0.82, 0.31, false], [-0.82, -0.31, false]].forEach(function(p){
-      dog.add(part(new THREE.CylinderGeometry(0.088, 0.07, 0.5, 6), BLACK, p[0], 0.54, p[1]));
-      dog.add(part(new THREE.CylinderGeometry(0.06, 0.05, 0.42, 6), TAN, p[0], 0.27, p[1]));
-      dog.add(part(new THREE.BoxGeometry(0.26, 0.09, 0.14), CREAM, p[0] + 0.05, 0.045, p[1]));
+    /* legs: two sturdy segments, cream paws */
+    [[0.74, 0.28], [0.74, -0.28], [-0.74, 0.29], [-0.74, -0.29]].forEach(function(p){
+      dog.add(part(new THREE.CylinderGeometry(0.1, 0.082, 0.55, 6), BLACK, p[0], 0.78, p[1]));
+      dog.add(part(new THREE.CylinderGeometry(0.068, 0.056, 0.52, 6), TAN, p[0], 0.3, p[1]));
+      dog.add(part(new THREE.BoxGeometry(0.27, 0.09, 0.14), CREAM, p[0] + 0.05, 0.045, p[1]));
     });
 
-    /* red harness: girth band, chest strap, spine strap, buckles */
-    dog.add(part(new THREE.TorusGeometry(0.72, 0.05, 6, 20), RED, 0.32, 1.13, 0, 0.86, 1.1, 1, 0, Math.PI / 2, 0));
-    dog.add(part(new THREE.BoxGeometry(0.08, 0.8, 0.1), RED, 0.98, 0.98, 0, 1, 1, 1, 0, 0, 0.28));
-    dog.add(part(new THREE.BoxGeometry(0.8, 0.08, 0.11), RED, 0.3, 1.87, 0, 1, 1, 1, 0, 0, -0.04));
-    dog.add(part(new THREE.TorusGeometry(0.13, 0.032, 5, 12), RED_D, 0.28, 1.96, 0, 1, 1, 1, 0, 0, 0));
-    [0.6, -0.6].forEach(function(z){
-      dog.add(part(new THREE.BoxGeometry(0.1, 0.13, 0.04), STEEL, 0.32, 1.02, z));
+    /* red harness fitted to the chest */
+    dog.add(part(new THREE.TorusGeometry(0.57, 0.048, 6, 20), RED, 0.4, 1.31, 0, 0.88, 1.12, 1, 0, Math.PI / 2, 0));
+    dog.add(part(new THREE.BoxGeometry(0.08, 0.72, 0.1), RED, 0.98, 1.12, 0, 1, 1, 1, 0, 0, 0.3));
+    dog.add(part(new THREE.BoxGeometry(0.78, 0.08, 0.11), RED, 0.15, 1.92, 0, 1, 1, 1, 0, 0, -0.03));
+    dog.add(part(new THREE.TorusGeometry(0.12, 0.03, 5, 12), RED_D, 0.14, 2.0, 0, 1, 1, 1, 0, 0, 0));
+    [0.52, -0.52].forEach(function(z){
+      dog.add(part(new THREE.BoxGeometry(0.1, 0.13, 0.04), STEEL, 0.4, 1.18, z));
     });
 
     /* navy collar + Fi module */
-    dog.add(part(new THREE.CylinderGeometry(0.33, 0.35, 0.1, 12, 1, true), NAVY, 1.06, 1.52, 0, 1, 1, 1, 0, 0, -0.62, true));
-    dog.add(part(new THREE.BoxGeometry(0.17, 0.13, 0.07), STEEL, 1.14, 1.44, 0.31, 1, 1, 1, 0, 0.5, -0.3));
+    dog.add(part(new THREE.CylinderGeometry(0.31, 0.33, 0.1, 12, 1, true), NAVY, 1.14, 1.72, 0, 1, 1, 1, 0, 0, -0.6, true));
+    dog.add(part(new THREE.BoxGeometry(0.16, 0.12, 0.07), STEEL, 1.2, 1.63, 0.29, 1, 1, 1, 0, 0.5, -0.3));
 
-    /* head: black cap, tan cheeks, cream muzzle */
+    /* head: carried high on the neck, black cap, tan cheeks, cream muzzle */
     var head = new THREE.Group();
-    head.position.set(1.38, 1.74, 0);
+    head.position.set(1.44, 1.98, 0);
     head.rotation.y = 0.3;
     head.rotation.z = -0.04;
-    head.add(part(new THREE.SphereGeometry(0.55, 9, 7), BLACK, 0, 0, 0, 0.98, 0.92, 0.84));
-    [0.27, -0.27].forEach(function(z){
-      head.add(part(new THREE.SphereGeometry(0.34, 7, 6), TAN, 0.16, -0.16, z, 1, 0.95, 0.6));   /* cheeks */
+    head.add(part(new THREE.SphereGeometry(0.52, 9, 7), BLACK, 0, 0, 0, 0.98, 0.92, 0.85));
+    [0.26, -0.26].forEach(function(z){
+      head.add(part(new THREE.SphereGeometry(0.32, 7, 6), TAN, 0.15, -0.15, z, 1, 0.95, 0.6));     /* cheeks */
     });
-    head.add(part(new THREE.SphereGeometry(0.36, 8, 6), CREAM, 0.22, -0.3, 0, 0.95, 0.6, 0.78));      /* jaw */
-    head.add(part(new THREE.CylinderGeometry(0.115, 0.185, 0.36, 6), CREAM, 0.56, -0.17, 0, 1, 1, 1, 0, 0, Math.PI / 2)); /* tapered muzzle */
-    head.add(part(new THREE.BoxGeometry(0.11, 0.09, 0.14), NOSE, 0.76, -0.11, 0));                 /* nose */
-    [0.27, -0.27].forEach(function(z){
-      var eye = part(new THREE.SphereGeometry(0.052, 6, 5), NOSE, 0.45, 0.09, z, 1, 0.72, 0.55, z > 0 ? 0.3 : -0.3, 0, 0);
-      head.add(eye);                                                                                /* almond eyes */
-      head.add(part(new THREE.SphereGeometry(0.06, 6, 4), TAN_L, 0.47, 0.26, z * 0.92, 1, 0.5, 0.8)); /* brow dots */
+    head.add(part(new THREE.SphereGeometry(0.34, 8, 6), CREAM, 0.2, -0.28, 0, 0.95, 0.6, 0.78));    /* jaw */
+    head.add(part(new THREE.CylinderGeometry(0.11, 0.175, 0.34, 6), CREAM, 0.53, -0.16, 0, 1, 1, 1, 0, 0, Math.PI / 2)); /* muzzle */
+    head.add(part(new THREE.BoxGeometry(0.11, 0.09, 0.13), NOSE, 0.72, -0.1, 0));                  /* nose */
+    [0.26, -0.26].forEach(function(z){
+      head.add(part(new THREE.SphereGeometry(0.05, 6, 5), NOSE, 0.43, 0.09, z, 1, 0.72, 0.55, z > 0 ? 0.3 : -0.3, 0, 0)); /* almond eyes */
+      head.add(part(new THREE.SphereGeometry(0.058, 6, 4), TAN_L, 0.45, 0.25, z * 0.92, 1, 0.5, 0.8));                    /* brow dots */
     });
-    [0.29, -0.29].forEach(function(z){
-      head.add(part(new THREE.ConeGeometry(0.165, 0.46, 5), BLACK_D, -0.1, 0.56, z, 1, 1, 0.55, z > 0 ? 0.22 : -0.22, 0, -0.12)); /* ears */
-      head.add(part(new THREE.ConeGeometry(0.09, 0.27, 5), TAN, -0.04, 0.53, z * 0.96, 1, 1, 0.5, z > 0 ? 0.22 : -0.22, 0, -0.12)); /* inner ear */
+    [0.27, -0.27].forEach(function(z){
+      head.add(part(new THREE.ConeGeometry(0.155, 0.44, 5), BLACK_D, -0.1, 0.54, z, 1, 1, 0.55, z > 0 ? 0.22 : -0.22, 0, -0.12)); /* ears */
+      head.add(part(new THREE.ConeGeometry(0.085, 0.26, 5), TAN, -0.04, 0.51, z * 0.96, 1, 1, 0.5, z > 0 ? 0.22 : -0.22, 0, -0.12)); /* inner ear */
     });
     dog.add(head);
 
     /* curled tail: tube along a spiral curve, cream underside */
     var tailPts = [
-      new THREE.Vector3(-1.22, 1.3, 0),
-      new THREE.Vector3(-1.52, 1.62, 0),
-      new THREE.Vector3(-1.44, 1.98, 0),
-      new THREE.Vector3(-1.06, 2.08, 0),
-      new THREE.Vector3(-0.8, 1.84, 0)
+      new THREE.Vector3(-1.18, 1.58, 0),
+      new THREE.Vector3(-1.48, 1.88, 0),
+      new THREE.Vector3(-1.4, 2.2, 0),
+      new THREE.Vector3(-1.04, 2.3, 0),
+      new THREE.Vector3(-0.8, 2.06, 0)
     ];
     var tailCurve = new THREE.CatmullRomCurve3(tailPts);
-    dog.add(new THREE.Mesh(new THREE.TubeGeometry(tailCurve, 20, 0.135, 7), mat(BLACK)));
-    var underPts = tailPts.map(function(p){ return new THREE.Vector3(p.x, p.y - 0.075, p.z); });
-    dog.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(underPts), 20, 0.085, 6), mat(CREAM)));
-    dog.add(part(new THREE.SphereGeometry(0.135, 7, 6), BLACK, -1.22, 1.3, 0));
-    dog.add(part(new THREE.SphereGeometry(0.125, 7, 6), BLACK, -0.8, 1.84, 0));
+    dog.add(new THREE.Mesh(new THREE.TubeGeometry(tailCurve, 20, 0.13, 7), mat(BLACK)));
+    var underPts = tailPts.map(function(p){ return new THREE.Vector3(p.x, p.y - 0.07, p.z); });
+    dog.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(underPts), 20, 0.08, 6), mat(CREAM)));
+    dog.add(part(new THREE.SphereGeometry(0.13, 7, 6), BLACK, -1.18, 1.58, 0));
+    dog.add(part(new THREE.SphereGeometry(0.12, 7, 6), BLACK, -0.8, 2.06, 0));
 
     dog.rotation.y = -0.5;
     scene.add(dog);
