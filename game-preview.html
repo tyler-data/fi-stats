@@ -518,9 +518,9 @@ var Room3D = (function(){
       var g = new THREE.Group();
       var outer = mesh(new THREE.SphereGeometry(r, 20, 14), M(C.deep, .3));
       outer.scale.set(1, 1.25, .42);
-      var inner = mesh(new THREE.SphereGeometry(r*.62, 16, 12), M(C.aqua, .25, .05, 0x1D9DBE, .6));
-      inner.scale.set(1, 1.25, .4); inner.position.z = r*.55;
-      var hl = mesh(new THREE.SphereGeometry(r*.22, 10, 8), new THREE.MeshBasicMaterial({ color:0xffffff }));
+      var inner = mesh(new THREE.SphereGeometry(r*.68, 16, 12), M(0x7FEFFF, .2, .05, 0x2FD8F2, 1.15));
+      inner.scale.set(1, 1.25, .4); inner.position.z = r*.58;
+      var hl = mesh(new THREE.SphereGeometry(r*.26, 10, 8), new THREE.MeshBasicMaterial({ color:0xffffff }));
       hl.position.set(r*.3, r*.42, r*.85);
       g.add(outer); g.add(inner); g.add(hl);
       return g;
@@ -530,9 +530,12 @@ var Room3D = (function(){
     var world = new THREE.Group(); scene.add(world);
     var floor = mesh(new THREE.CircleGeometry(9, 40), M(0xEAF7FD, .55), 0, 0, 1.5);
     floor.rotation.x = -Math.PI/2; world.add(floor);
-    var rugMat = new THREE.MeshStandardMaterial({ color:C.aqua, roughness:.6, transparent:true, opacity:.30, flatShading:true });
-    var rug = mesh(new THREE.CircleGeometry(1.55, 32), rugMat, 0, .012, .4);
-    rug.rotation.x = -Math.PI/2; rug.scale.set(1.25, .8, 1); world.add(rug);
+    var rugBorder = mesh(new THREE.CircleGeometry(1.18, 36),
+      new THREE.MeshStandardMaterial({ color:0x1899B8, roughness:.65, flatShading:true }), 0, .010, .4);
+    rugBorder.rotation.x = -Math.PI/2; rugBorder.scale.set(1.2, .78, 1); world.add(rugBorder);
+    var rugTop = mesh(new THREE.CircleGeometry(1.03, 36),
+      new THREE.MeshStandardMaterial({ color:0x5FD3E8, roughness:.7, flatShading:true }), 0, .016, .4);
+    rugTop.rotation.x = -Math.PI/2; rugTop.scale.set(1.2, .78, 1); world.add(rugTop);
 
     function archShape(w, h){
       var r = w/2, s = new THREE.Shape();
@@ -572,11 +575,15 @@ var Room3D = (function(){
 
     function makePlant(x, z){
       var g = new THREE.Group();
-      g.add(mesh(new THREE.CylinderGeometry(.20, .27, .42, 10), M(0xffffff, .5), 0, .21, 0));
-      var rim = mesh(new THREE.TorusGeometry(.21, .035, 8, 18), M(C.coral, .5), 0, .43, 0);
-      rim.rotation.x = Math.PI/2; g.add(rim);
+      /* terracotta planter: tapered pot with a thick lip and dark soil */
+      g.add(mesh(new THREE.CylinderGeometry(.24, .17, .4, 12), M(0xC96F4A, .6), 0, .2, 0));
+      g.add(mesh(new THREE.CylinderGeometry(.27, .27, .09, 12), M(0xB85F3A, .6), 0, .4, 0));
+      var soil = mesh(new THREE.CircleGeometry(.22, 14), M(0x4A3520, .95), 0, .445, 0);
+      soil.rotation.x = -Math.PI/2; g.add(soil);
+      /* visible trunk rising out of the pot into the canopy */
+      g.add(mesh(new THREE.CylinderGeometry(.035, .055, .5, 8), M(0x8A6844, .8), 0, .68, 0));
       var lm = M(C.leaf, .7);
-      [[0,.78,0,.30],[.18,.66,.06,.22],[-.17,.68,-.05,.24],[.02,.95,-.02,.20]].forEach(function(p){
+      [[0,1.05,0,.30],[.18,.92,.06,.22],[-.17,.94,-.05,.24],[.02,1.2,-.02,.20]].forEach(function(p){
         var leaf = mesh(new THREE.SphereGeometry(p[3], 10, 8), lm, p[0], p[1], p[2]);
         leaf.scale.y = .75; g.add(leaf);
       });
@@ -584,7 +591,21 @@ var Room3D = (function(){
     }
     makePlant(-2.45, -1.5); makePlant(2.45, -1.5);
 
-    world.add(mesh(new THREE.BoxGeometry(1.5, .07, .42), M(0xffffff, .4), 2.15, 1.42, -2.15));
+    /* wall shelf: plank on two angled steel brackets, with a resident mini
+       plant so it never sits empty — evolution trophies appear beside it */
+    var shelfGroup = new THREE.Group(); shelfGroup.position.set(2.15, 1.42, -2.15); world.add(shelfGroup);
+    shelfGroup.add(mesh(new THREE.BoxGeometry(1.5, .07, .42), M(0xffffff, .4), 0, 0, 0));
+    [-.55, .55].forEach(function(bx){
+      var strut = mesh(new THREE.BoxGeometry(.07, .6, .07), M(C.steel, .4, .5), bx, -.3, -.05);
+      strut.rotation.x = -.5; shelfGroup.add(strut);
+      shelfGroup.add(mesh(new THREE.BoxGeometry(.07, .07, .3), M(C.steel, .4, .5), bx, -.06, -.03));
+    });
+    var miniPot = new THREE.Group(); miniPot.position.set(-.58, .035, 0); shelfGroup.add(miniPot);
+    miniPot.add(mesh(new THREE.CylinderGeometry(.07, .055, .11, 10), M(0xC96F4A, .6), 0, .055, 0));
+    [[0,.17,0,.075],[.06,.13,.02,.055],[-.06,.14,-.02,.06]].forEach(function(p){
+      var lf = mesh(new THREE.SphereGeometry(p[3], 8, 8), M(C.leaf, .7), p[0], p[1], p[2]);
+      lf.scale.y = .8; miniPot.add(lf);
+    });
     var trophyGroup = new THREE.Group();
     trophyGroup.position.set(2.15, 1.46, -2.15); trophyGroup.visible = false; world.add(trophyGroup);
     var cup = new THREE.Group();
@@ -593,8 +614,8 @@ var Room3D = (function(){
     cup.add(mesh(new THREE.CylinderGeometry(.09, .10, .04, 12), M(C.gold, .25, .7), 0, .02, 0));
     var cupH1 = mesh(new THREE.TorusGeometry(.075, .018, 6, 14), M(C.gold, .25, .7), .13, .21, 0);
     var cupH2 = mesh(new THREE.TorusGeometry(.075, .018, 6, 14), M(C.gold, .25, .7), -.13, .21, 0);
-    cup.add(cupH1); cup.add(cupH2); cup.position.x = -.3; trophyGroup.add(cup);
-    trophyGroup.add(mesh(new THREE.OctahedronGeometry(.12), M(C.violet, .2, .1, 0x8B7CF0, .35), .32, .16, 0));
+    cup.add(cupH1); cup.add(cupH2); cup.position.x = -.12; trophyGroup.add(cup);
+    trophyGroup.add(mesh(new THREE.OctahedronGeometry(.12), M(C.violet, .2, .1, 0x8B7CF0, .35), .42, .16, 0));
 
     /* ---------------- companion forms ---------------- */
     var comp = new THREE.Group(); world.add(comp);
@@ -605,13 +626,13 @@ var Room3D = (function(){
     function baseParts(g){ return { group:g, eyes:[], rotors:[], sparkles:null, tail:null, band:null, bobAmp:.04 }; }
 
     function buildPod(){
-      var g = new THREE.Group(), P = baseParts(g); P.bobAmp = .055;
+      var g = new THREE.Group(), P = baseParts(g); P.bobAmp = .095;
       var body = mesh(new THREE.SphereGeometry(.62, 26, 20), M(C.white, .22, .08), 0, .98, 0);
       body.scale.set(1, 1.05, 1); g.add(body);
       g.add(mesh(new THREE.SphereGeometry(.635, 26, 12, 0, Math.PI*2, 0, Math.PI*.46), M(C.sky, .3), 0, .99, 0));
       var belly = mesh(new THREE.SphereGeometry(.5, 20, 14), M(0xEAFBFF, .35), 0, .82, .18);
       belly.scale.set(.92, .95, .8); g.add(belly);
-      var eye = makeEye(.17); eye.position.set(0, 1.06, .56); g.add(eye); P.eyes.push(eye);
+      var eye = makeEye(.21); eye.position.set(0, 1.06, .56); g.add(eye); P.eyes.push(eye);
       var fin = mesh(new THREE.ConeGeometry(.09, .3, 10), M(C.chrome, .3, .5), .18, 1.72, 0);
       fin.rotation.z = -.35; g.add(fin);
       g.add(mesh(new THREE.SphereGeometry(.055, 10, 8), M(C.coral, .35), .24, 1.86, 0));
@@ -621,7 +642,7 @@ var Room3D = (function(){
     }
 
     function buildCub(){
-      var g = new THREE.Group(), P = baseParts(g); P.bobAmp = .025;
+      var g = new THREE.Group(), P = baseParts(g); P.bobAmp = .05;
       var body = mesh(new THREE.SphereGeometry(.55, 22, 18), M(0xFFE9C9, .6), 0, .6, 0);
       body.scale.set(1, .92, .95); g.add(body);
       g.add(mesh(new THREE.SphereGeometry(.43, 22, 18), M(C.cream, .55), 0, 1.18, .1));
@@ -630,7 +651,7 @@ var Room3D = (function(){
         ear.rotation.z = -s*.18; g.add(ear);
         var inner = mesh(new THREE.ConeGeometry(.08, .2, 8), M(0xFFD9A8, .6), s*.25, 1.53, .16);
         inner.rotation.z = -s*.18; g.add(inner);
-        var eye = makeEye(.085); eye.position.set(s*.17, 1.2, .5); g.add(eye); P.eyes.push(eye);
+        var eye = makeEye(.105); eye.position.set(s*.17, 1.2, .5); g.add(eye); P.eyes.push(eye);
         var paw = mesh(new THREE.SphereGeometry(.13, 12, 10), M(0xFFE3C2, .6), s*.3, .1, .34);
         paw.scale.set(1, .6, 1.3); g.add(paw);
         var pawB = mesh(new THREE.SphereGeometry(.13, 12, 10), M(0xFFE3C2, .6), s*.34, .1, -.3);
@@ -646,11 +667,11 @@ var Room3D = (function(){
     }
 
     function buildDrone(){
-      var g = new THREE.Group(), P = baseParts(g); P.bobAmp = .07;
+      var g = new THREE.Group(), P = baseParts(g); P.bobAmp = .115;
       var body = mesh(new THREE.SphereGeometry(.46, 24, 18), M(C.white, .22, .08), 0, 1.18, 0);
       body.scale.set(1, .92, 1); g.add(body);
       g.add(mesh(new THREE.TorusGeometry(.3, .045, 10, 28), M(C.aqua, .3), 0, 1.2, .4));
-      var eye = makeEye(.19); eye.position.set(0, 1.2, .42); g.add(eye); P.eyes.push(eye);
+      var eye = makeEye(.23); eye.position.set(0, 1.2, .42); g.add(eye); P.eyes.push(eye);
       var beak = mesh(new THREE.ConeGeometry(.09, .18, 10), M(C.sun, .4), 0, .94, .4);
       beak.rotation.x = Math.PI; g.add(beak);
       g.add(mesh(new THREE.CylinderGeometry(.018, .018, .3, 6), M(C.steel, .4, .5), 0, 1.78, 0));
@@ -671,14 +692,14 @@ var Room3D = (function(){
     }
 
     function buildSprite(){
-      var g = new THREE.Group(), P = baseParts(g); P.bobAmp = .08;
+      var g = new THREE.Group(), P = baseParts(g); P.bobAmp = .125;
       g.add(mesh(new THREE.SphereGeometry(.36, 20, 16), M(0xE9E5FF, .3), 0, 1.08, 0));
       var spikeM = M(C.violet, .35);
       [[0,.48,0,0],[.45,.18,0,-1.1],[.34,-.3,0,-2.2],[-.34,-.3,0,2.2],[-.45,.18,0,1.1]].forEach(function(p){
         var cone = mesh(new THREE.ConeGeometry(.15, .46, 8), spikeM, p[0], 1.08 + p[1], p[2]);
         cone.rotation.z = p[3]; g.add(cone);
       });
-      var eye = makeEye(.15); eye.position.set(0, 1.1, .33); g.add(eye); P.eyes.push(eye);
+      var eye = makeEye(.18); eye.position.set(0, 1.1, .33); g.add(eye); P.eyes.push(eye);
       var curl = mesh(new THREE.TorusGeometry(.14, .04, 8, 16, Math.PI*1.3), M(C.violet, .35), 0, .62, 0);
       curl.rotation.z = 2.6; g.add(curl);
       var orb = new THREE.Group(); orb.position.set(0, 1.08, 0);
@@ -690,7 +711,7 @@ var Room3D = (function(){
     }
 
     function buildBastion(){
-      var g = new THREE.Group(), P = baseParts(g); P.bobAmp = .014;
+      var g = new THREE.Group(), P = baseParts(g); P.bobAmp = .03;
       g.add(mesh(new THREE.SphereGeometry(.66, 26, 20), M(0xA9C6DE, .32, .35), 0, .8, 0));
       var band = mesh(new THREE.CylinderGeometry(.675, .675, .17, 26), M(C.chrome, .25, .65), 0, .98, 0);
       g.add(band); P.band = band;
@@ -698,7 +719,7 @@ var Room3D = (function(){
       var face = mesh(new THREE.SphereGeometry(.48, 22, 16), M(C.white, .3), 0, .84, .22);
       face.scale.set(1, .92, .75); g.add(face);
       [-1, 1].forEach(function(s){
-        var eye = makeEye(.08); eye.position.set(s*.16, .88, .62); g.add(eye); P.eyes.push(eye);
+        var eye = makeEye(.10); eye.position.set(s*.16, .88, .62); g.add(eye); P.eyes.push(eye);
         g.add(mesh(new THREE.SphereGeometry(.085, 10, 8), M(C.gold, .25, .7), s*.66, .88, 0));
       });
       g.add(mesh(new THREE.BoxGeometry(.3, .06, .04), M(C.steel, .4, .4), 0, .64, .55));
@@ -798,17 +819,18 @@ var Room3D = (function(){
         if (now - happyT < 650){ var p = (now - happyT)/650; jump = Math.sin(p*Math.PI)*.26; sq = Math.sin(p*Math.PI*2)*.05; }
         var es = 1;
         if (now - evolveT < 1500 && evolveT > 0){ var ep = (now - evolveT)/1500; spin += dt*9; es = 1 - .45*Math.sin(ep*Math.PI); }
-        comp.position.y = Math.sin(t*1.7)*cur.bobAmp + jump;
+        comp.position.y = Math.sin(t*2.3)*cur.bobAmp + jump;
         trackY += (pointerNX*.45 - trackY)*Math.min(1, dt*6);
         comp.rotation.y = spin + trackY;
-        var breathe = 1 + Math.sin(t*2.1)*.012;
+        comp.rotation.z = Math.sin(t*1.15)*.025;
+        var breathe = 1 + Math.sin(t*2.6)*.03;
         var ss = s*es;
         comp.scale.set(ss*(1+sq), ss*(1-sq)*breathe, ss*(1+sq));
         var hgt = Math.max(0, comp.position.y);
         shadow.scale.setScalar(Math.max(.4, 1 - hgt*.35));
         shadow.material.opacity = Math.max(.05, .16 - hgt*.18);
-        if (now > nextBlink){ blinkT = now; nextBlink = now + 2200 + Math.random()*2600; }
-        var bl = (now - blinkT < 130) ? .12 : 1;
+        if (now > nextBlink){ blinkT = now; nextBlink = now + 2000 + Math.random()*2800; }
+        var bl = (now - blinkT < 150) ? .08 : 1;
         cur.eyes.forEach(function(e){ e.scale.y = bl; });
         cur.rotors.forEach(function(r){ r.rotation.y += dt*14; });
         if (cur.sparkles) cur.sparkles.rotation.y += dt*1.4;
