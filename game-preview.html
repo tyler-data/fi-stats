@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Skyroom Companion — Phase 1 Playable</title>
+<style>
+  :root{
+    --white:#F4F9FB; --aqua:#35C4DC; --sky:#7FD4F2; --deep:#14486E;
+    --leaf:#7AC74F; --sun:#FFD94D; --chrome:#C9D6DF; --coral:#FF7A59;
+    --ink:#14486E;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:"Segoe UI", "Myriad Pro", Frutiger, "Helvetica Neue", Arial, sans-serif;
+    color:var(--ink); min-height:100vh; overflow-x:hidden;
+    background:linear-gradient(180deg,#8EDBf7 0%, #BDEBFb 34%, #E8F9FE 62%, #F4F9FB 100%);
+  }
+  /* drifting clouds + bubbles backdrop */
+  .sky{position:fixed; inset:0; pointer-events:none; z-index:0;}
+  .cloud{position:absolute; background:#fff; border-radius:999px; opacity:.75; filter:blur(2px); animation:drift linear infinite;}
+  @keyframes drift{from{transform:translateX(-220px)}to{transform:translateX(110vw)}}
+  .bubble{position:absolute; bottom:-40px; border-radius:50%;
+    background:radial-gradient(circle at 32% 30%, rgba(255,255,255,.95), rgba(255,255,255,.15) 55%, rgba(53,196,220,.25));
+    border:1px solid rgba(255,255,255,.7); animation:rise linear infinite;}
+  @keyframes rise{to{transform:translateY(-112vh)}}
+
+  .wrap{position:relative; z-index:1; max-width:1180px; margin:0 auto; padding:18px 16px 40px;}
+  header.top{display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; margin-bottom:14px;}
+  h1{font-size:30px; font-weight:700; letter-spacing:.5px; color:#fff;
+     text-shadow:0 2px 0 rgba(20,72,110,.35), 0 4px 14px rgba(20,72,110,.25);}
+  h1 .thin{font-weight:300;}
+  .tag{font-size:13px; color:var(--deep); background:rgba(255,255,255,.65); padding:4px 12px; border-radius:999px;
+       border:1px solid rgba(255,255,255,.9); backdrop-filter:blur(4px);}
+  .layout{display:grid; grid-template-columns: 1.5fr 1fr; gap:16px;}
+  @media (max-width:880px){ .layout{grid-template-columns:1fr;} }
+
+  .glass{
+    background:linear-gradient(180deg, rgba(255,255,255,.82), rgba(255,255,255,.55));
+    border:1px solid rgba(255,255,255,.95); border-radius:22px;
+    box-shadow:0 10px 30px rgba(20,72,110,.18), inset 0 1px 0 #fff;
+    backdrop-filter:blur(6px); padding:18px; position:relative;
+  }
+  .glass::before{content:""; position:absolute; top:0; left:14px; right:14px; height:1px;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,1),transparent);}
+
+  /* ---------- room scene ---------- */
+  .room{height:430px; overflow:hidden; padding:0;}
+  .room-sky{position:absolute; inset:0;
+    background:linear-gradient(180deg,#6FCFF3 0%, #A8E4FA 45%, #DFF7FF 78%, #EAFBF2 100%);}
+  .room-floor{position:absolute; left:0; right:0; bottom:0; height:96px;
+    background:linear-gradient(180deg, rgba(255,255,255,.85), rgba(190,230,245,.9));
+    border-top:2px solid rgba(255,255,255,1);}
+  .room-floor::after{content:""; position:absolute; inset:0;
+    background:repeating-linear-gradient(90deg, transparent 0 118px, rgba(53,196,220,.14) 118px 120px);}
+  .window-arch{position:absolute; top:26px; left:50%; transform:translateX(-50%);
+    width:340px; height:210px; border-radius:170px 170px 18px 18px;
+    border:10px solid rgba(255,255,255,.92);
+    background:linear-gradient(180deg,#5FC3EE, #BDEBFb 70%, #E6FBFF);
+    box-shadow:inset 0 0 40px rgba(255,255,255,.55), 0 4px 18px rgba(20,72,110,.12); overflow:hidden;}
+  .window-arch .sun{position:absolute; top:22px; right:38px; width:52px; height:52px; border-radius:50%;
+    background:radial-gradient(circle,#FFF6C9, var(--sun)); box-shadow:0 0 34px 10px rgba(255,217,77,.55);}
+  .plant{position:absolute; bottom:92px; font-size:44px; filter:drop-shadow(0 4px 4px rgba(20,72,110,.2));}
+  .plant.left{left:26px;} .plant.right{right:26px; transform:scaleX(-1);}
+  .shelf{position:absolute; bottom:96px; right:110px; display:flex; gap:8px; align-items:flex-end;}
+  .trophy{font-size:30px; filter:drop-shadow(0 3px 3px rgba(20,72,110,.25)); animation:glow 3s ease-in-out infinite;}
+  @keyframes glow{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+  .rug{position:absolute; bottom:16px; left:50%; transform:translateX(-50%);
+    width:340px; height:52px; border-radius:50%;
+    background:radial-gradient(ellipse at center, rgba(53,196,220,.4), rgba(53,196,220,.08) 70%);}
+
+  .companion-zone{position:absolute; left:50%; bottom:64px; transform:translateX(-50%);
+    width:220px; text-align:center; transition:transform .3s;}
+  .companion-zone:hover{transform:translateX(-50%) scale(1.02);}
+  #companionSvg{width:190px; height:190px; cursor:pointer; animation:bob 3.2s ease-in-out infinite;}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+  #companionSvg.happy{animation:wiggle .5s ease-in-out 2;}
+  @keyframes wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-6deg) scale(1.05)}75%{transform:rotate(6deg) scale(1.05)}}
+  #companionSvg.evolving{animation:evolveSpin 1.6s ease-in-out;}
+  @keyframes evolveSpin{0%{transform:scale(1) rotate(0)}40%{transform:scale(.55) rotate(180deg)}70%{transform:scale(1.25) rotate(320deg)}100%{transform:scale(1) rotate(360deg)}}
+  .shadow{width:120px; height:18px; margin:2px auto 0; border-radius:50%;
+    background:radial-gradient(ellipse, rgba(20,72,110,.35), transparent 70%); animation:shdw 3.2s ease-in-out infinite;}
+  @keyframes shdw{0%,100%{transform:scaleX(1); opacity:.8}50%{transform:scaleX(.82); opacity:.55}}
+  .speech{position:absolute; left:50%; bottom:262px; transform:translateX(-50%) translateY(6px);
+    max-width:300px; background:#fff; color:var(--deep); font-size:14px; line-height:1.35;
+    padding:10px 14px; border-radius:16px; border:2px solid var(--aqua);
+    box-shadow:0 6px 18px rgba(20,72,110,.2); opacity:0; transition:.3s; pointer-events:none; z-index:5;}
+  .speech.on{opacity:1; transform:translateX(-50%) translateY(0);}
+  .speech::after{content:""; position:absolute; left:50%; bottom:-9px; transform:translateX(-50%);
+    border:9px solid transparent; border-top-color:var(--aqua); border-bottom:0;}
+  .nameplate{margin-top:6px; font-weight:700; color:var(--deep); font-size:17px;}
+  .nameplate small{display:block; font-weight:400; font-size:12px; color:#4d7ea3;}
+
+  /* ---------- gel buttons ---------- */
+  .gelbtn{
+    font:inherit; font-weight:600; cursor:pointer; color:#fff; border-radius:999px;
+    border:1px solid rgba(255,255,255,.85); padding:9px 18px; font-size:14px;
+    background:linear-gradient(180deg,#8FE3F5 0%, var(--aqua) 48%, #1D9DBE 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9), inset 0 -8px 14px rgba(0,60,90,.18), 0 4px 10px rgba(20,72,110,.25);
+    text-shadow:0 1px 2px rgba(0,60,90,.35); transition:.15s;
+  }
+  .gelbtn:hover{filter:brightness(1.07); transform:translateY(-1px);}
+  .gelbtn:active{transform:translateY(1px);}
+  .gelbtn.green{background:linear-gradient(180deg,#B9EC9B 0%, var(--leaf) 48%, #57A52E 100%);}
+  .gelbtn.ghost{background:linear-gradient(180deg,#ffffff,#DDEef7); color:var(--deep); text-shadow:none;}
+  .gelbtn:disabled{opacity:.45; cursor:default; transform:none;}
+
+  /* ---------- side panels ---------- */
+  .panel h2{font-size:16px; margin-bottom:10px; display:flex; align-items:center; gap:8px;}
+  .panel h2 .dot{width:10px; height:10px; border-radius:50%; background:var(--aqua);
+    box-shadow:inset 0 -2px 3px rgba(0,60,90,.3), 0 0 0 3px rgba(53,196,220,.25);}
+  .statrow{display:grid; grid-template-columns:64px 1fr 30px; align-items:center; gap:10px; margin:9px 0;}
+  .statrow .nm{font-size:13px; font-weight:600;}
+  .bar{height:16px; border-radius:999px; background:rgba(20,72,110,.12);
+    box-shadow:inset 0 2px 4px rgba(20,72,110,.2); overflow:hidden;}
+  .bar > div{height:100%; border-radius:999px; width:0%;
+    background:linear-gradient(180deg, rgba(255,255,255,.75), rgba(255,255,255,0) 55%), var(--c,#35C4DC);
+    transition:width .5s cubic-bezier(.2,.9,.3,1.2);}
+  .statrow .val{font-size:13px; font-weight:700; text-align:right;}
+  .levelhead{display:flex; justify-content:space-between; align-items:baseline; margin-top:6px;}
+  .levelhead b{font-size:20px;}
+  .lvlbar{height:20px;}
+  .bond{font-size:13px; color:#4d7ea3; margin-top:8px;}
+  .hearts{color:var(--coral); letter-spacing:2px;}
+
+  .inv{display:grid; grid-template-columns:1fr 1fr; gap:9px;}
+  .item{
+    font:inherit; text-align:left; cursor:pointer; border-radius:16px; padding:10px 12px;
+    background:linear-gradient(180deg,#ffffff, #EAF6FC); border:1px solid #fff;
+    box-shadow:0 3px 8px rgba(20,72,110,.14), inset 0 1px 0 #fff; transition:.13s; color:var(--ink);
+  }
+  .item:hover{transform:translateY(-2px); box-shadow:0 6px 14px rgba(20,72,110,.2);}
+  .item:disabled{opacity:.4; cursor:default; transform:none;}
+  .item .ic{font-size:22px;}
+  .item .in{font-weight:700; font-size:13.5px; display:block; margin:2px 0;}
+  .item .id{font-size:11.5px; color:#4d7ea3; display:block; line-height:1.3;}
+  .item .ct{float:right; font-weight:700; font-size:12px; background:rgba(53,196,220,.2);
+    border-radius:999px; padding:1px 8px;}
+  .rowbtns{display:flex; gap:9px; flex-wrap:wrap; margin-top:12px;}
+  .log{height:168px; overflow-y:auto; font-size:13px; line-height:1.5; padding-right:4px;}
+  .log p{margin-bottom:5px;}
+  .log .t{color:#7ba7c4; font-size:11px; margin-right:6px;}
+  .log .evo{color:#B8860B; font-weight:700;}
+  .ability{background:linear-gradient(180deg,#FFF8DC,#FFF1B8); border:1px solid #FFE98A;
+    border-radius:14px; padding:10px 12px; font-size:13px; margin-top:10px; display:none;}
+  .ability.on{display:block;}
+  .foot{margin-top:14px; font-size:12px; color:#4d7ea3; text-align:center;}
+
+  /* ---------- 3D mode (Three.js) ---------- */
+  .room canvas#gl3d{position:absolute; inset:0; width:100%; height:100%; display:none; cursor:grab; touch-action:none;}
+  .room.mode3d canvas#gl3d{display:block;}
+  .room.mode3d .layer2d{display:none;}
+  .room.mode3d .companion-zone{bottom:14px; width:auto; pointer-events:none;}
+  .room.mode3d #companionArt, .room.mode3d .shadow{display:none;}
+  .stack{display:flex; flex-direction:column; gap:16px;}
+</style>
+</head>
+<body>
+<div class="sky" id="sky"></div>
+
+<div class="wrap">
+  <header class="top">
+    <h1>SKYROOM <span class="thin">COMPANION</span></h1>
+    <span class="tag">Phase 1 playable — the room, the feeding loop, one evolution</span>
+  </header>
+
+  <div class="layout">
+    <!-- ROOM -->
+    <section class="glass room" aria-label="Your room">
+      <div class="room-sky"></div>
+      <canvas id="gl3d"></canvas>
+      <div class="window-arch layer2d"><div class="sun"></div></div>
+      <div class="plant left layer2d">🌿</div>
+      <div class="plant right layer2d">🌿</div>
+      <div class="shelf layer2d" id="shelf"></div>
+      <div class="room-floor layer2d"></div>
+      <div class="rug layer2d"></div>
+      <div class="speech" id="speech"></div>
+      <div class="companion-zone">
+        <div id="companionArt"></div>
+        <div class="shadow"></div>
+        <div class="nameplate"><span id="cName">Lio</span>
+          <small id="cForm">Form I — Drift Pod</small></div>
+      </div>
+    </section>
+
+    <div class="stack">
+      <!-- STATS -->
+      <section class="glass panel">
+        <h2><span class="dot"></span>Companion</h2>
+        <div class="levelhead"><span>Production Level</span><b id="plNum">0</b></div>
+        <div class="bar lvlbar"><div id="plBar" style="--c:#35C4DC; background:linear-gradient(180deg,#BDEBFb,#35C4DC)"></div></div>
+        <div id="statRows"></div>
+        <div class="bond">Bond <span class="hearts" id="hearts"></span> <span id="bondTxt"></span></div>
+        <div class="ability" id="abilityBox"></div>
+        <div class="rowbtns">
+          <button class="gelbtn ghost" id="renameBtn">✎ Rename</button>
+          <button class="gelbtn ghost" id="petBtn">🤚 Pet</button>
+          <button class="gelbtn ghost" id="resetBtn">↺ Reset save</button>
+        </div>
+      </section>
+
+      <!-- INVENTORY -->
+      <section class="glass panel">
+        <h2><span class="dot"></span>Feed — test inventory</h2>
+        <div class="inv" id="inv"></div>
+        <div class="rowbtns">
+          <button class="gelbtn green" id="crateBtn">📦 Open supply crate</button>
+        </div>
+      </section>
+
+      <!-- LOG -->
+      <section class="glass panel">
+        <h2><span class="dot"></span>Room log</h2>
+        <div class="log" id="log"></div>
+      </section>
+    </div>
+  </div>
+
+  <p class="foot">Original fan-free project — own world, own names, own art (companion is a code-modeled 3D character — Three.js — with a code-drawn 2D fallback). Progress saves in this browser. Next phase: a dungeon with normal + rare variants whose loot feeds this loop.</p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
+<script>
+"use strict";
+/* ================= LOGIC-START (pure game logic, no DOM) ================= */
+const STATS = [
+  { key:"might", name:"Might", color:"#E8A020", icon:"🔥" },
+  { key:"aim",   name:"Aim",   color:"#35C4DC", icon:"🎯" },
+  { key:"flux",  name:"Flux",  color:"#8B7CF0", icon:"🔮" },
+  { key:"shell", name:"Shell", color:"#5B8DB8", icon:"🛡️" },
+];
+const EVOLVE_AT = 8;            // Production Level needed for the Phase-1 evolution
+const ITEMS = [
+  { id:"bar",    name:"Protein Bar",  icon:"🍫", desc:"Might +3",            gain:{might:3},            start:2 },
+  { id:"scrap",  name:"Alloy Scrap",  icon:"🔩", desc:"Shell +2 · Might +1", gain:{shell:2, might:1},   start:2 },
+  { id:"cell",   name:"Plasma Cell",  icon:"🔋", desc:"Flux +2 · Aim +1",    gain:{flux:2, aim:1},      start:2 },
+  { id:"chip",   name:"Target Chip",  icon:"🎯", desc:"Aim +2 · Flux +1",    gain:{aim:2, flux:1},      start:2 },
+  { id:"plate",  name:"Chrome Plate", icon:"💿", desc:"Shell +3",            gain:{shell:3},            start:1 },
+  { id:"shard",  name:"Photon Shard", icon:"💠", desc:"Flux +3",             gain:{flux:3},             start:1 },
+  { id:"fruit",  name:"Gel Fruit",    icon:"🍈", desc:"Might +1 · Flux +1 · tasty", gain:{might:1, flux:1}, start:2 },
+  { id:"candy",  name:"Star Candy",   icon:"🍬", desc:"All stats +1 · beloved", gain:{might:1, aim:1, flux:1, shell:1}, start:1 },
+];
+const FORMS = {
+  pod:   { name:"Drift Pod",    title:"Form I — Drift Pod", ability:null },
+  might: { name:"Ember Cub",    title:"Form II — Ember Cub",    ability:{ name:"Forge Sniff",  text:"Cub form: Might feeds count double toward Bond. Periodically sniffs out a Protein Bar." }, gift:"bar",   giftName:"a Protein Bar" },
+  aim:   { name:"Skye Drone",   title:"Form II — Skye Drone",   ability:{ name:"Scout Loop",   text:"Drone form: Aim feeds count double toward Bond. Periodically scouts up a Target Chip." }, gift:"chip",  giftName:"a Target Chip" },
+  flux:  { name:"Flux Sprite",  title:"Form II — Flux Sprite",  ability:{ name:"Photon Sift",  text:"Sprite form: Flux feeds count double toward Bond. Periodically sifts out a Photon Shard." }, gift:"shard", giftName:"a Photon Shard" },
+  shell: { name:"Bastion Orb",  title:"Form II — Bastion Orb",  ability:{ name:"Plate Press",  text:"Bastion form: Shell feeds count double toward Bond. Periodically presses a Chrome Plate." }, gift:"plate", giftName:"a Chrome Plate" },
+};
+function totalLevel(stats){ return STATS.reduce((s,x)=> s + (stats[x.key]||0), 0); }
+function dominantStat(stats){
+  let best = STATS[0].key, bv = -1;
+  for (const s of STATS){ const v = stats[s.key]||0; if (v > bv){ bv = v; best = s.key; } }
+  return best;
+}
+function canEvolve(state){ return state.form === "pod" && totalLevel(state.stats) >= EVOLVE_AT; }
+function evolveForm(state){ return canEvolve(state) ? dominantStat(state.stats) : state.form; }
+function feedGain(state, item){
+  // After evolution, feeds matching the dominant stat grant +1 bonus point (efficiency).
+  const gain = Object.assign({}, item.gain);
+  if (state.form !== "pod" && gain[state.form]) gain[state.form] += 1;
+  return gain;
+}
+function freshState(){
+  const inv = {}; for (const it of ITEMS) inv[it.id] = it.start;
+  return { name:"Lio", form:"pod", stats:{might:0, aim:0, flux:0, shell:0}, inv, bond:0, feeds:0, log:[] };
+}
+/* ================= LOGIC-END ================= */
+
+/* ================= companion art (code-drawn SVG, original) ================= */
+function eyeSVG(cx, cy){
+  return `<ellipse cx="${cx}" cy="${cy}" rx="13" ry="16" fill="#14486E"/>
+          <ellipse cx="${cx}" cy="${cy+2}" rx="8.5" ry="11" fill="#35C4DC"/>
+          <circle cx="${cx+3}" cy="${cy-4}" r="3.4" fill="#fff"/>`;
+}
+function artFor(form){
+  if (form === "might") return `<svg id="companionSvg" viewBox="0 0 200 200">
+    <ellipse cx="100" cy="118" rx="52" ry="44" fill="#FFF3E2" stroke="#E8A020" stroke-width="4"/>
+    <path d="M62 84 L52 52 L84 66 Z" fill="#FF7A59" stroke="#E8A020" stroke-width="3"/>
+    <path d="M138 84 L148 52 L116 66 Z" fill="#FF7A59" stroke="#E8A020" stroke-width="3"/>
+    <circle cx="100" cy="102" r="38" fill="#FFFBF2" stroke="#E8A020" stroke-width="4"/>
+    ${eyeSVG(86,100)} ${eyeSVG(114,100)}
+    <ellipse cx="100" cy="118" rx="7" ry="5" fill="#14486E"/>
+    <path d="M88 128 Q100 136 112 128" stroke="#14486E" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <ellipse cx="70" cy="160" rx="14" ry="8" fill="#FFE3C2"/><ellipse cx="130" cy="160" rx="14" ry="8" fill="#FFE3C2"/>
+    <path d="M146 128 Q172 118 166 92" stroke="#E8A020" stroke-width="9" fill="none" stroke-linecap="round"/></svg>`;
+  if (form === "aim") return `<svg id="companionSvg" viewBox="0 0 200 200">
+    <ellipse cx="100" cy="104" rx="40" ry="36" fill="#F4F9FB" stroke="#35C4DC" stroke-width="4"/>
+    <path d="M64 92 Q20 78 34 118 Q52 128 66 116 Z" fill="#7FD4F2" stroke="#35C4DC" stroke-width="3"/>
+    <path d="M136 92 Q180 78 166 118 Q148 128 134 116 Z" fill="#7FD4F2" stroke="#35C4DC" stroke-width="3"/>
+    <circle cx="100" cy="98" r="27" fill="#fff" stroke="#35C4DC" stroke-width="3"/>
+    ${eyeSVG(100,98)}
+    <path d="M92 122 L108 122 L100 134 Z" fill="#FFD94D" stroke="#E8A020" stroke-width="2"/>
+    <circle cx="100" cy="62" r="6" fill="#FF7A59"/><rect x="98" y="40" width="4" height="18" rx="2" fill="#5B8DB8"/>
+    <ellipse cx="82" cy="152" rx="10" ry="6" fill="#BDEBFB"/><ellipse cx="118" cy="152" rx="10" ry="6" fill="#BDEBFB"/></svg>`;
+  if (form === "flux") return `<svg id="companionSvg" viewBox="0 0 200 200">
+    <path d="M100 30 L112 66 L150 68 L120 92 L130 130 L100 108 L70 130 L80 92 L50 68 L88 66 Z" fill="#E9E5FF" stroke="#8B7CF0" stroke-width="4" stroke-linejoin="round"/>
+    <circle cx="100" cy="92" r="26" fill="#fff" stroke="#8B7CF0" stroke-width="3"/>
+    ${eyeSVG(100,92)}
+    <circle cx="62" cy="52" r="5" fill="#35C4DC"/><circle cx="142" cy="46" r="4" fill="#FFD94D"/><circle cx="150" cy="130" r="5" fill="#7AC74F"/>
+    <path d="M84 150 Q100 162 116 150" stroke="#8B7CF0" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`;
+  if (form === "shell") return `<svg id="companionSvg" viewBox="0 0 200 200">
+    <circle cx="100" cy="106" r="54" fill="#DCE9F2" stroke="#5B8DB8" stroke-width="5"/>
+    <path d="M52 84 A54 54 0 0 1 148 84 L138 84 A44 44 0 0 0 62 84 Z" fill="#C9D6DF"/>
+    <circle cx="100" cy="104" r="34" fill="#F4F9FB" stroke="#5B8DB8" stroke-width="3"/>
+    ${eyeSVG(88,102)} ${eyeSVG(112,102)}
+    <rect x="82" y="126" width="36" height="7" rx="3.5" fill="#5B8DB8"/>
+    <circle cx="52" cy="106" r="7" fill="#FFD94D"/><circle cx="148" cy="106" r="7" fill="#FFD94D"/>
+    <rect x="88" y="34" width="24" height="12" rx="6" fill="#5B8DB8"/></svg>`;
+  return `<svg id="companionSvg" viewBox="0 0 200 200">
+    <circle cx="100" cy="104" r="56" fill="#F4F9FB" stroke="#C9D6DF" stroke-width="4"/>
+    <path d="M52 78 A56 56 0 0 1 148 78 A66 66 0 0 0 52 78 Z" fill="#BDEBFB" opacity=".8"/>
+    <ellipse cx="100" cy="110" rx="34" ry="30" fill="#EAFBFF"/>
+    ${eyeSVG(100,104)}
+    <path d="M70 160 Q100 172 130 160" stroke="#35C4DC" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M138 52 Q152 30 168 34 Q158 50 144 60 Z" fill="#C9D6DF"/>
+    <circle cx="100" cy="104" r="56" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="2"/></svg>`;
+}
+
+/* ================= app ================= */
+const LS_KEY = "skyroom-companion-phase1";
+let state;
+try { state = JSON.parse(localStorage.getItem(LS_KEY)) || freshState(); }
+catch(e){ state = freshState(); }
+if (!state.stats) state = freshState();
+
+const $ = id => document.getElementById(id);
+const LINES = {
+  pod:  ["*happy hum*","Feed me something shiny!","I dream in aqua.","One day I'll be big and round-er."],
+  might:["Rawr. Small rawr, but rawr.","I did a push-up. In my mind.","Feed me protein!"],
+  aim:  ["Scanning… scanning… snack detected.","I can see three rooms away. Mostly.","Target locked: lunch."],
+  flux: ["✦ The photons taste purple today.","I folded a light beam. Twice.","Sparkle responsibly."],
+  shell:["Armor polished. Morale: also polished.","Nothing gets past me. Except snacks. Snacks get in.","I am a wall. A friendly wall."],
+};
+function now(){ const d=new Date(); return d.toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"}); }
+function log(msg, cls){
+  state.log.unshift({t: now(), msg, cls: cls||""});
+  state.log = state.log.slice(0, 40);
+  renderLog(); save();
+}
+function save(){ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+function say(text, ms){
+  const sp = $("speech"); sp.textContent = text; sp.classList.add("on");
+  clearTimeout(say._t); say._t = setTimeout(()=> sp.classList.remove("on"), ms || 3200);
+}
+function renderLog(){
+  $("log").innerHTML = state.log.map(e =>
+    `<p><span class="t">${e.t}</span><span class="${e.cls}">${e.msg}</span></p>`).join("") || "<p>Nothing yet. Feed your companion!</p>";
+}
+function render(){
+  $("cName").textContent = state.name;
+  $("cForm").textContent = FORMS[state.form].title;
+  if (Room3D.active){ Room3D.setForm(state.form); Room3D.setTrophies(state.form !== "pod"); }
+  else {
+    $("companionArt").innerHTML = artFor(state.form);
+    const svg = $("companionSvg");
+    svg.addEventListener("click", pet);
+  }
+  const lvl = totalLevel(state.stats);
+  $("plNum").textContent = lvl;
+  const pct = state.form === "pod" ? Math.min(100, lvl / EVOLVE_AT * 100) : 100;
+  $("plBar").style.width = pct + "%";
+  $("statRows").innerHTML = STATS.map(s => `
+    <div class="statrow"><span class="nm">${s.icon} ${s.name}</span>
+    <div class="bar"><div style="--c:${s.color}; width:${Math.min(100,(state.stats[s.key]||0)*9)}%"></div></div>
+    <span class="val">${state.stats[s.key]||0}</span></div>`).join("");
+  const hearts = Math.min(5, Math.floor(state.bond / 3));
+  $("hearts").textContent = "♥".repeat(hearts) + "♡".repeat(5 - hearts);
+  $("bondTxt").textContent = `(${state.bond} pts · ${state.feeds} feeds)`;
+  const ab = FORMS[state.form].ability;
+  $("abilityBox").classList.toggle("on", !!ab);
+  if (ab) $("abilityBox").innerHTML = `✨ <b>${ab.name}</b> — ${ab.text}`;
+  $("inv").innerHTML = ITEMS.map(it => `
+    <button class="item" data-feed="${it.id}" ${state.inv[it.id] ? "" : "disabled"}>
+      <span class="ct">×${state.inv[it.id]||0}</span>
+      <span class="ic">${it.icon}</span>
+      <span class="in">${it.name}</span>
+      <span class="id">${it.desc}</span>
+    </button>`).join("");
+  document.querySelectorAll("[data-feed]").forEach(b =>
+    b.addEventListener("click", () => feed(b.dataset.feed)));
+  renderShelf();
+}
+function renderShelf(){
+  const shelf = $("shelf");
+  shelf.innerHTML = state.form !== "pod"
+    ? `<span class="trophy" title="Evolution trophy">🏆</span><span class="trophy" title="First-form keepsake">🔮</span>` : "";
+}
+function feed(id){
+  const item = ITEMS.find(i => i.id === id);
+  if (!item || !state.inv[id]) return;
+  state.inv[id]--; state.feeds++;
+  const gain = feedGain(state, item);
+  const parts = [];
+  for (const k in gain){ state.stats[k] = (state.stats[k]||0) + gain[k]; parts.push(`${k[0].toUpperCase()+k.slice(1)} +${gain[k]}`); }
+  let bondGain = 1 + (gain[state.form] ? 1 : 0);
+  if (item.id === "candy") bondGain += 1;
+  state.bond += bondGain;
+  playHappy();
+  log(`${state.name} ate the ${item.name}. ${parts.join(", ")}. Bond +${bondGain}.`);
+  say(pick(["Yum! " + item.name + "!","*happy munching noises*","More? More is a great strategy.","That hit the spot!"]));
+  if (canEvolve(state)) evolve();
+  render(); save();
+}
+function evolve(){
+  const target = evolveForm(state);
+  say("Wh— what's happening?! ✨", 2400);
+  playEvolving();
+  setTimeout(() => {
+    state.form = target;
+    log(`✨ EVOLUTION! ${state.name} became ${FORMS[target].name}! Ability unlocked: ${FORMS[target].ability.name}. A trophy appeared on the shelf.`, "evo");
+    say(`I evolved into ${FORMS[target].name}! Check out my new ability!`, 4200);
+    render(); save();
+  }, 1500);
+}
+function pet(){
+  state.bond += 1;
+  playHappy();
+  say(pick(LINES[state.form])); log(`You petted ${state.name}. Bond +1.`); render(); save();
+}
+function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+function playHappy(){
+  if (typeof Room3D !== "undefined" && Room3D.active){ Room3D.happy(); return; }
+  const svg = $("companionSvg"); if (svg){ svg.classList.remove("happy"); void svg.offsetWidth; svg.classList.add("happy"); }
+}
+function playEvolving(){
+  if (typeof Room3D !== "undefined" && Room3D.active){ Room3D.evolving(); return; }
+  const svg = $("companionSvg"); if (svg) svg.classList.add("evolving");
+}
+
+$("crateBtn").addEventListener("click", () => {
+  const got = [];
+  for (let n = 0; n < 3; n++){ const it = pick(ITEMS); state.inv[it.id]++; got.push(it.name); }
+  log(`Supply crate opened: ${got.join(", ")}.`);
+  say("A crate! The colony provides. 📦"); render(); save();
+});
+$("renameBtn").addEventListener("click", () => {
+  const n = prompt("Name your companion:", state.name);
+  if (n && n.trim()){ state.name = n.trim().slice(0, 18); log(`Companion renamed to ${state.name}.`); render(); save(); }
+});
+$("petBtn").addEventListener("click", pet);
+$("resetBtn").addEventListener("click", () => {
+  if (confirm("Reset your companion and start over?")){ state = freshState(); log("A new Drift Pod rolled into the room. Welcome!"); render(); save(); }
+});
+
+/* companion gift efficiency: evolved forms produce their item every 45s */
+setInterval(() => {
+  const f = FORMS[state.form];
+  if (f && f.gift){ state.inv[f.gift]++; log(`${state.name} used ${f.ability.name} and produced ${f.giftName}!`); render(); save(); }
+}, 45000);
+/* idle chatter */
+setInterval(() => { if (Math.random() < .4) say(pick(LINES[state.form]), 2600); }, 26000);
+
+/* backdrop: clouds + bubbles */
+(function(){
+  const sky = $("sky");
+  for (let i = 0; i < 6; i++){
+    const c = document.createElement("div"); c.className = "cloud";
+    const w = 90 + Math.random()*140;
+    c.style.cssText = `width:${w}px;height:${w*.36}px;top:${Math.random()*46}%;animation-duration:${70+Math.random()*80}s;animation-delay:-${Math.random()*90}s;`;
+    sky.appendChild(c);
+  }
+  for (let i = 0; i < 14; i++){
+    const b = document.createElement("div"); b.className = "bubble";
+    const s = 6 + Math.random()*20;
+    b.style.cssText = `width:${s}px;height:${s}px;left:${Math.random()*100}%;animation-duration:${9+Math.random()*14}s;animation-delay:-${Math.random()*16}s;`;
+    sky.appendChild(b);
+  }
+})();
+
+/* ================= 3D presentation (Three.js, code-modeled) =================
+   Replaces the SVG companion with a real-time 3D room + companion when
+   Three.js loads and WebGL works. Any failure leaves the 2D SVG path
+   untouched — the game never breaks. */
+var Room3D = (function(){
+  var api = { active:false,
+    setForm:function(){}, setTrophies:function(){},
+    happy:function(){}, evolving:function(){} };
+  var roomEl = document.querySelector(".room");
+  var canvas = document.getElementById("gl3d");
+  if (!window.THREE || !canvas || !roomEl) return api;
+  var renderer = null;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas:canvas, antialias:true, alpha:true });
+  } catch(e){ return api; }
+  if (!renderer) return api;
+
+  try {
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    roomEl.classList.add("mode3d");
+
+    var scene = new THREE.Scene();
+    var camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+    var CAM_T = new THREE.Vector3(0, 1.05, 0);
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x9fd8ef, 1.0));
+    var sun3d = new THREE.DirectionalLight(0xfff6dd, 1.35);
+    sun3d.position.set(3.5, 6, 4.5); scene.add(sun3d);
+    var fill = new THREE.DirectionalLight(0xbfeaff, 0.45);
+    fill.position.set(-4, 3, 2); scene.add(fill);
+
+    var C = { white:0xF4F9FB, aqua:0x35C4DC, sky:0x7FD4F2, deep:0x14486E, leaf:0x7AC74F,
+              sun:0xFFD94D, chrome:0xC9D6DF, coral:0xFF7A59, violet:0x8B7CF0, gold:0xFFC93C,
+              steel:0x5B8DB8, ember:0xE8A020, cream:0xFFF6E8 };
+    function M(c, r, m, e, ei){
+      return new THREE.MeshStandardMaterial({ color:c, roughness:(r==null?0.35:r),
+        metalness:(m==null?0.05:m), flatShading:true,
+        emissive:(e||0x000000), emissiveIntensity:(ei||0) });
+    }
+    function mesh(geo, material, x, y, z){
+      var ms = new THREE.Mesh(geo, material);
+      if (x !== undefined) ms.position.set(x, y, z);
+      return ms;
+    }
+    /* the signature single digital eye (flattened sphere stack, reads from angles) */
+    function makeEye(r){
+      var g = new THREE.Group();
+      var outer = mesh(new THREE.SphereGeometry(r, 20, 14), M(C.deep, .3));
+      outer.scale.set(1, 1.25, .42);
+      var inner = mesh(new THREE.SphereGeometry(r*.62, 16, 12), M(C.aqua, .25, .05, 0x1D9DBE, .6));
+      inner.scale.set(1, 1.25, .4); inner.position.z = r*.55;
+      var hl = mesh(new THREE.SphereGeometry(r*.22, 10, 8), new THREE.MeshBasicMaterial({ color:0xffffff }));
+      hl.position.set(r*.3, r*.42, r*.85);
+      g.add(outer); g.add(inner); g.add(hl);
+      return g;
+    }
+
+    /* ---------------- room ---------------- */
+    var world = new THREE.Group(); scene.add(world);
+    var floor = mesh(new THREE.CircleGeometry(9, 40), M(0xEAF7FD, .55), 0, 0, 1.5);
+    floor.rotation.x = -Math.PI/2; world.add(floor);
+    var rugMat = new THREE.MeshStandardMaterial({ color:C.aqua, roughness:.6, transparent:true, opacity:.30, flatShading:true });
+    var rug = mesh(new THREE.CircleGeometry(1.55, 32), rugMat, 0, .012, .4);
+    rug.rotation.x = -Math.PI/2; rug.scale.set(1.25, .8, 1); world.add(rug);
+
+    function archShape(w, h){
+      var r = w/2, s = new THREE.Shape();
+      s.moveTo(-r, 0); s.lineTo(-r, h - r);
+      s.absarc(0, h - r, r, Math.PI, 0, true);
+      s.lineTo(r, 0); s.lineTo(-r, 0);
+      return s;
+    }
+    var winGroup = new THREE.Group(); winGroup.position.set(0, .55, -2.95); world.add(winGroup);
+    winGroup.add(mesh(new THREE.ShapeGeometry(archShape(3.3, 3.1)), M(0xffffff, .4)));
+    var paneMat = (function(){
+      try {
+        var cv = document.createElement("canvas"); cv.width = 64; cv.height = 128;
+        var g2 = cv.getContext && cv.getContext("2d");
+        if (!g2) return new THREE.MeshBasicMaterial({ color:0xA8E4FA });
+        var gr = g2.createLinearGradient(0, 0, 0, 128);
+        gr.addColorStop(0, "#5FC3EE"); gr.addColorStop(.7, "#BDEBFB"); gr.addColorStop(1, "#E6FBFF");
+        g2.fillStyle = gr; g2.fillRect(0, 0, 64, 128);
+        return new THREE.MeshBasicMaterial({ map:new THREE.CanvasTexture(cv) });
+      } catch(e){ return new THREE.MeshBasicMaterial({ color:0xA8E4FA }); }
+    })();
+    var pane = mesh(new THREE.ShapeGeometry(archShape(3.0, 2.85)), paneMat); pane.position.z = .02;
+    var sunGlow = mesh(new THREE.CircleGeometry(.55, 24), new THREE.MeshBasicMaterial({ color:C.sun, transparent:true, opacity:.28 }), .85, 2.15, .03);
+    var sunBall = mesh(new THREE.CircleGeometry(.34, 24), new THREE.MeshBasicMaterial({ color:C.sun }), .85, 2.15, .04);
+    winGroup.add(pane); winGroup.add(sunGlow); winGroup.add(sunBall);
+    var clouds = [];
+    function makeCloud(x, y, s){
+      var g = new THREE.Group(), cm = M(0xffffff, .9);
+      [[0,0,0,.34],[.3,.05,0,.24],[-.3,.04,0,.26],[.08,.12,0,.22]].forEach(function(p){
+        var b = mesh(new THREE.SphereGeometry(p[3], 12, 10), cm, p[0], p[1], p[2]);
+        b.scale.y = .62; g.add(b);
+      });
+      g.position.set(x, y, .05); g.scale.setScalar(s); g.userData.x0 = x;
+      winGroup.add(g); clouds.push(g);
+    }
+    makeCloud(-.75, 2.25, .95); makeCloud(.55, 1.65, .7); makeCloud(-.25, 2.5, .5);
+
+    function makePlant(x, z){
+      var g = new THREE.Group();
+      g.add(mesh(new THREE.CylinderGeometry(.20, .27, .42, 10), M(0xffffff, .5), 0, .21, 0));
+      var rim = mesh(new THREE.TorusGeometry(.21, .035, 8, 18), M(C.coral, .5), 0, .43, 0);
+      rim.rotation.x = Math.PI/2; g.add(rim);
+      var lm = M(C.leaf, .7);
+      [[0,.78,0,.30],[.18,.66,.06,.22],[-.17,.68,-.05,.24],[.02,.95,-.02,.20]].forEach(function(p){
+        var leaf = mesh(new THREE.SphereGeometry(p[3], 10, 8), lm, p[0], p[1], p[2]);
+        leaf.scale.y = .75; g.add(leaf);
+      });
+      g.position.set(x, 0, z); world.add(g);
+    }
+    makePlant(-2.45, -1.5); makePlant(2.45, -1.5);
+
+    world.add(mesh(new THREE.BoxGeometry(1.5, .07, .42), M(0xffffff, .4), 2.15, 1.42, -2.15));
+    var trophyGroup = new THREE.Group();
+    trophyGroup.position.set(2.15, 1.46, -2.15); trophyGroup.visible = false; world.add(trophyGroup);
+    var cup = new THREE.Group();
+    cup.add(mesh(new THREE.CylinderGeometry(.13, .07, .16, 12), M(C.gold, .25, .7), 0, .2, 0));
+    cup.add(mesh(new THREE.CylinderGeometry(.03, .03, .08, 8), M(C.gold, .25, .7), 0, .08, 0));
+    cup.add(mesh(new THREE.CylinderGeometry(.09, .10, .04, 12), M(C.gold, .25, .7), 0, .02, 0));
+    var cupH1 = mesh(new THREE.TorusGeometry(.075, .018, 6, 14), M(C.gold, .25, .7), .13, .21, 0);
+    var cupH2 = mesh(new THREE.TorusGeometry(.075, .018, 6, 14), M(C.gold, .25, .7), -.13, .21, 0);
+    cup.add(cupH1); cup.add(cupH2); cup.position.x = -.3; trophyGroup.add(cup);
+    trophyGroup.add(mesh(new THREE.OctahedronGeometry(.12), M(C.violet, .2, .1, 0x8B7CF0, .35), .32, .16, 0));
+
+    /* ---------------- companion forms ---------------- */
+    var comp = new THREE.Group(); world.add(comp);
+    var shadow = mesh(new THREE.CircleGeometry(.8, 26),
+      new THREE.MeshBasicMaterial({ color:0x14486E, transparent:true, opacity:.16 }), 0, .02, .35);
+    shadow.rotation.x = -Math.PI/2; world.add(shadow);
+
+    function baseParts(g){ return { group:g, eyes:[], rotors:[], sparkles:null, tail:null, band:null, bobAmp:.04 }; }
+
+    function buildPod(){
+      var g = new THREE.Group(), P = baseParts(g); P.bobAmp = .055;
+      var body = mesh(new THREE.SphereGeometry(.62, 26, 20), M(C.white, .22, .08), 0, .98, 0);
+      body.scale.set(1, 1.05, 1); g.add(body);
+      g.add(mesh(new THREE.SphereGeometry(.635, 26, 12, 0, Math.PI*2, 0, Math.PI*.46), M(C.sky, .3), 0, .99, 0));
+      var belly = mesh(new THREE.SphereGeometry(.5, 20, 14), M(0xEAFBFF, .35), 0, .82, .18);
+      belly.scale.set(.92, .95, .8); g.add(belly);
+      var eye = makeEye(.17); eye.position.set(0, 1.06, .56); g.add(eye); P.eyes.push(eye);
+      var fin = mesh(new THREE.ConeGeometry(.09, .3, 10), M(C.chrome, .3, .5), .18, 1.72, 0);
+      fin.rotation.z = -.35; g.add(fin);
+      g.add(mesh(new THREE.SphereGeometry(.055, 10, 8), M(C.coral, .35), .24, 1.86, 0));
+      var ring = mesh(new THREE.TorusGeometry(.4, .045, 10, 26), M(C.aqua, .3), 0, .42, 0);
+      ring.rotation.x = Math.PI/2; g.add(ring);
+      return P;
+    }
+
+    function buildCub(){
+      var g = new THREE.Group(), P = baseParts(g); P.bobAmp = .025;
+      var body = mesh(new THREE.SphereGeometry(.55, 22, 18), M(0xFFE9C9, .6), 0, .6, 0);
+      body.scale.set(1, .92, .95); g.add(body);
+      g.add(mesh(new THREE.SphereGeometry(.43, 22, 18), M(C.cream, .55), 0, 1.18, .1));
+      [-1, 1].forEach(function(s){
+        var ear = mesh(new THREE.ConeGeometry(.16, .36, 10), M(C.coral, .55), s*.27, 1.56, .08);
+        ear.rotation.z = -s*.18; g.add(ear);
+        var inner = mesh(new THREE.ConeGeometry(.08, .2, 8), M(0xFFD9A8, .6), s*.25, 1.53, .16);
+        inner.rotation.z = -s*.18; g.add(inner);
+        var eye = makeEye(.085); eye.position.set(s*.17, 1.2, .5); g.add(eye); P.eyes.push(eye);
+        var paw = mesh(new THREE.SphereGeometry(.13, 12, 10), M(0xFFE3C2, .6), s*.3, .1, .34);
+        paw.scale.set(1, .6, 1.3); g.add(paw);
+        var pawB = mesh(new THREE.SphereGeometry(.13, 12, 10), M(0xFFE3C2, .6), s*.34, .1, -.3);
+        pawB.scale.set(1, .6, 1.3); g.add(pawB);
+      });
+      var nose = mesh(new THREE.SphereGeometry(.05, 10, 8), M(C.deep, .35), 0, 1.1, .53);
+      nose.scale.set(1.3, .8, .7); g.add(nose);
+      g.add(mesh(new THREE.ConeGeometry(.09, .22, 8), M(C.ember, .5), 0, 1.62, .1));
+      var tail = new THREE.Group(); tail.position.set(0, .72, -.48);
+      var tm = mesh(new THREE.TorusGeometry(.26, .07, 10, 18, Math.PI*1.15), M(C.ember, .55), 0, .1, 0);
+      tm.rotation.set(.4, 0, 2.4); tail.add(tm); g.add(tail); P.tail = tail;
+      return P;
+    }
+
+    function buildDrone(){
+      var g = new THREE.Group(), P = baseParts(g); P.bobAmp = .07;
+      var body = mesh(new THREE.SphereGeometry(.46, 24, 18), M(C.white, .22, .08), 0, 1.18, 0);
+      body.scale.set(1, .92, 1); g.add(body);
+      g.add(mesh(new THREE.TorusGeometry(.3, .045, 10, 28), M(C.aqua, .3), 0, 1.2, .4));
+      var eye = makeEye(.19); eye.position.set(0, 1.2, .42); g.add(eye); P.eyes.push(eye);
+      var beak = mesh(new THREE.ConeGeometry(.09, .18, 10), M(C.sun, .4), 0, .94, .4);
+      beak.rotation.x = Math.PI; g.add(beak);
+      g.add(mesh(new THREE.CylinderGeometry(.018, .018, .3, 6), M(C.steel, .4, .5), 0, 1.78, 0));
+      g.add(mesh(new THREE.SphereGeometry(.06, 10, 8), M(C.coral, .35), 0, 1.95, 0));
+      [-1, 1].forEach(function(s){
+        var wing = mesh(new THREE.BoxGeometry(.34, .05, .2), M(C.sky, .35), s*.58, 1.3, 0);
+        wing.rotation.z = s*.12; g.add(wing);
+        g.add(mesh(new THREE.CylinderGeometry(.02, .02, .12, 6), M(C.steel, .4, .5), s*.72, 1.4, 0));
+        var rotor = new THREE.Group(); rotor.position.set(s*.72, 1.47, 0);
+        var discMat = M(C.deep, .4); discMat.transparent = true; discMat.opacity = .35;
+        rotor.add(mesh(new THREE.CylinderGeometry(.17, .17, .015, 18), discMat, 0, 0, 0));
+        rotor.add(mesh(new THREE.BoxGeometry(.32, .012, .05), M(C.chrome, .3, .5), 0, .012, 0));
+        g.add(rotor); P.rotors.push(rotor);
+        var foot = mesh(new THREE.SphereGeometry(.09, 10, 8), M(0xBDEBFB, .4), s*.2, .68, 0);
+        foot.scale.set(1, .55, 1.4); g.add(foot);
+      });
+      return P;
+    }
+
+    function buildSprite(){
+      var g = new THREE.Group(), P = baseParts(g); P.bobAmp = .08;
+      g.add(mesh(new THREE.SphereGeometry(.36, 20, 16), M(0xE9E5FF, .3), 0, 1.08, 0));
+      var spikeM = M(C.violet, .35);
+      [[0,.48,0,0],[.45,.18,0,-1.1],[.34,-.3,0,-2.2],[-.34,-.3,0,2.2],[-.45,.18,0,1.1]].forEach(function(p){
+        var cone = mesh(new THREE.ConeGeometry(.15, .46, 8), spikeM, p[0], 1.08 + p[1], p[2]);
+        cone.rotation.z = p[3]; g.add(cone);
+      });
+      var eye = makeEye(.15); eye.position.set(0, 1.1, .33); g.add(eye); P.eyes.push(eye);
+      var curl = mesh(new THREE.TorusGeometry(.14, .04, 8, 16, Math.PI*1.3), M(C.violet, .35), 0, .62, 0);
+      curl.rotation.z = 2.6; g.add(curl);
+      var orb = new THREE.Group(); orb.position.set(0, 1.08, 0);
+      [[.62,.2,0,C.aqua,.055],[-.5,.42,.2,C.sun,.045],[.1,-.55,.3,C.leaf,.05]].forEach(function(p){
+        orb.add(mesh(new THREE.SphereGeometry(p[4], 10, 8), M(p[3], .3, .05, p[3], .35), p[0], p[1], p[2]));
+      });
+      g.add(orb); P.sparkles = orb;
+      return P;
+    }
+
+    function buildBastion(){
+      var g = new THREE.Group(), P = baseParts(g); P.bobAmp = .014;
+      g.add(mesh(new THREE.SphereGeometry(.66, 26, 20), M(0xA9C6DE, .32, .35), 0, .8, 0));
+      var band = mesh(new THREE.CylinderGeometry(.675, .675, .17, 26), M(C.chrome, .25, .65), 0, .98, 0);
+      g.add(band); P.band = band;
+      g.add(mesh(new THREE.SphereGeometry(.5, 22, 12, 0, Math.PI*2, 0, Math.PI*.5), M(C.chrome, .28, .6), 0, 1.06, 0));
+      var face = mesh(new THREE.SphereGeometry(.48, 22, 16), M(C.white, .3), 0, .84, .22);
+      face.scale.set(1, .92, .75); g.add(face);
+      [-1, 1].forEach(function(s){
+        var eye = makeEye(.08); eye.position.set(s*.16, .88, .62); g.add(eye); P.eyes.push(eye);
+        g.add(mesh(new THREE.SphereGeometry(.085, 10, 8), M(C.gold, .25, .7), s*.66, .88, 0));
+      });
+      g.add(mesh(new THREE.BoxGeometry(.3, .06, .04), M(C.steel, .4, .4), 0, .64, .55));
+      g.add(mesh(new THREE.BoxGeometry(.3, .09, .13), M(C.steel, .35, .5), 0, 1.56, 0));
+      return P;
+    }
+
+    var BUILDERS = { pod:buildPod, might:buildCub, aim:buildDrone, flux:buildSprite, shell:buildBastion };
+    var cur = null, bornT = 0;
+    var happyT = 0, evolveT = 0, spin = 0, trackY = 0, pointerNX = 0;
+    var nextBlink = 1800, blinkT = 0;
+    var yaw = 0, pitch = 0, yawT2 = 0, pitchT2 = 0;
+    var burst = null;
+
+    function spawnBurst(){
+      if (burst){ scene.remove(burst.pts); burst.pts.geometry.dispose(); burst = null; }
+      var N = 90, pos = new Float32Array(N*3), vel = [];
+      for (var i = 0; i < N; i++){
+        pos[i*3] = 0; pos[i*3+1] = 1.05; pos[i*3+2] = .2;
+        var a = Math.random()*Math.PI*2, e = Math.random()*Math.PI - Math.PI/2, sp = 1.2 + Math.random()*1.8;
+        vel.push([Math.cos(a)*Math.cos(e)*sp, Math.sin(e)*sp + .8, Math.sin(a)*Math.cos(e)*sp]);
+      }
+      var geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      var pts = new THREE.Points(geo, new THREE.PointsMaterial({ color:0xFFD94D, size:.09, transparent:true, opacity:1 }));
+      scene.add(pts);
+      burst = { pts:pts, vel:vel, t0:performance.now() };
+    }
+
+    function setForm(form){
+      if (cur && cur.formName === form) return;
+      if (cur){
+        comp.remove(cur.group);
+        cur.group.traverse(function(o){ if (o.geometry) o.geometry.dispose(); });
+      }
+      var P = (BUILDERS[form] || buildPod)();
+      P.formName = form; cur = P;
+      comp.add(P.group);
+      bornT = performance.now();
+      spawnBurst();
+    }
+
+    api.setForm = setForm;
+    api.setTrophies = function(v){ trophyGroup.visible = !!v; };
+    api.happy = function(){ happyT = performance.now(); };
+    api.evolving = function(){ evolveT = performance.now(); };
+    api.active = true;
+
+    /* ---------------- interaction: drag to orbit, tap to pet ---------------- */
+    var dragging = false, dragMoved = 0, downT = 0, lastPX = 0, lastPY = 0;
+    canvas.style.cursor = "grab";
+    canvas.addEventListener("pointerdown", function(e){
+      dragging = true; dragMoved = 0; downT = performance.now();
+      lastPX = e.clientX; lastPY = e.clientY;
+      if (canvas.setPointerCapture) { try { canvas.setPointerCapture(e.pointerId); } catch(err){} }
+      canvas.style.cursor = "grabbing";
+    });
+    canvas.addEventListener("pointermove", function(e){
+      var rect = canvas.getBoundingClientRect();
+      if (rect.width) pointerNX = ((e.clientX - rect.left)/rect.width)*2 - 1;
+      if (!dragging) return;
+      var dx = e.clientX - lastPX, dy = e.clientY - lastPY;
+      lastPX = e.clientX; lastPY = e.clientY;
+      dragMoved += Math.abs(dx) + Math.abs(dy);
+      yawT2 = Math.max(-.55, Math.min(.55, yawT2 + dx*.005));
+      pitchT2 = Math.max(-.35, Math.min(.5, pitchT2 + dy*.004));
+    });
+    function endDrag(){
+      if (!dragging) return;
+      dragging = false; canvas.style.cursor = "grab";
+      if (dragMoved < 6 && performance.now() - downT < 400) pet();
+    }
+    canvas.addEventListener("pointerup", endDrag);
+    canvas.addEventListener("pointercancel", endDrag);
+    canvas.addEventListener("pointerleave", function(){ pointerNX = 0; });
+
+    function resize(){
+      var w = roomEl.clientWidth, h = roomEl.clientHeight;
+      if (!w || !h) return;
+      renderer.setSize(w, h, false);
+      camera.aspect = w/h; camera.updateProjectionMatrix();
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    /* ---------------- animation loop ---------------- */
+    var lastT = performance.now();
+    function animate(){
+      requestAnimationFrame(animate);
+      var now = performance.now();
+      var dt = Math.min(.05, (now - lastT)/1000); lastT = now;
+      var t = now/1000;
+      if (cur){
+        var s = 1, age = (now - bornT)/450;
+        if (age < 1){ var u = 1 - age; s = .3 + .7*(1 - u*u*u) + Math.sin(age*Math.PI)*.06; }
+        var jump = 0, sq = 0;
+        if (now - happyT < 650){ var p = (now - happyT)/650; jump = Math.sin(p*Math.PI)*.26; sq = Math.sin(p*Math.PI*2)*.05; }
+        var es = 1;
+        if (now - evolveT < 1500 && evolveT > 0){ var ep = (now - evolveT)/1500; spin += dt*9; es = 1 - .45*Math.sin(ep*Math.PI); }
+        comp.position.y = Math.sin(t*1.7)*cur.bobAmp + jump;
+        trackY += (pointerNX*.45 - trackY)*Math.min(1, dt*6);
+        comp.rotation.y = spin + trackY;
+        var breathe = 1 + Math.sin(t*2.1)*.012;
+        var ss = s*es;
+        comp.scale.set(ss*(1+sq), ss*(1-sq)*breathe, ss*(1+sq));
+        var hgt = Math.max(0, comp.position.y);
+        shadow.scale.setScalar(Math.max(.4, 1 - hgt*.35));
+        shadow.material.opacity = Math.max(.05, .16 - hgt*.18);
+        if (now > nextBlink){ blinkT = now; nextBlink = now + 2200 + Math.random()*2600; }
+        var bl = (now - blinkT < 130) ? .12 : 1;
+        cur.eyes.forEach(function(e){ e.scale.y = bl; });
+        cur.rotors.forEach(function(r){ r.rotation.y += dt*14; });
+        if (cur.sparkles) cur.sparkles.rotation.y += dt*1.4;
+        if (cur.tail) cur.tail.rotation.y = Math.sin(t*2.4)*.18;
+        if (cur.band) cur.band.rotation.y += dt*.25;
+      }
+      clouds.forEach(function(c, i){ c.position.x = c.userData.x0 + Math.sin(t*.12 + i*2.1)*.15; });
+      if (burst){
+        var ageB = (now - burst.t0)/900;
+        if (ageB >= 1){ scene.remove(burst.pts); burst.pts.geometry.dispose(); burst.pts.material.dispose(); burst = null; }
+        else {
+          var posA = burst.pts.geometry.attributes.position;
+          for (var i = 0; i < burst.vel.length; i++){
+            burst.vel[i][1] -= 2.4*dt;
+            posA.array[i*3]   += burst.vel[i][0]*dt;
+            posA.array[i*3+1] += burst.vel[i][1]*dt;
+            posA.array[i*3+2] += burst.vel[i][2]*dt;
+          }
+          posA.needsUpdate = true;
+          burst.pts.material.opacity = 1 - ageB;
+        }
+      }
+      yaw += (yawT2 - yaw)*Math.min(1, dt*7);
+      pitch += (pitchT2 - pitch)*Math.min(1, dt*7);
+      camera.position.set(Math.sin(yaw)*6.6, 1.75 + pitch*1.4, Math.cos(yaw)*6.6);
+      camera.lookAt(CAM_T);
+      renderer.render(scene, camera);
+    }
+    animate();
+  } catch(e){
+    if (roomEl) roomEl.classList.remove("mode3d");
+    api.active = false;
+    if (window.console && console.warn) console.warn("3D mode unavailable, using 2D art.", e);
+  }
+  return api;
+})();
+
+
+if (!state.log.length) log("A new Drift Pod rolled into the room. Welcome!");
+render();
+</script>
+</body>
+</html>
