@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Kona — 3D model preview</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #f4f1ec; color: #2b2622; font-family: -apple-system, Segoe UI, Arial, sans-serif; }
+  .page { max-width: 1100px; margin: 0 auto; padding: 28px 20px 48px; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px; }
+  p.sub { margin: 0 0 22px; color: #6b6259; font-size: 14px; }
+  .panels { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; justify-content: center; }
+  .panel { background: #fff; border: 1px solid #e4ded3; border-radius: 10px; padding: 14px; width: 420px; box-sizing: border-box; }
+  .panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: #8a8077; margin: 0 0 10px; font-weight: 600; }
+  .panel img { width: 100%; height: 392px; object-fit: cover; border-radius: 6px; display: block; background: #eee; }
+  #konaCanvasWrap { position: relative; width: 100%; height: 392px; border-radius: 6px; overflow: hidden; background: #eef0ee; touch-action: none; }
+  #konaCanvas { width: 100%; height: 100%; display: block; cursor: grab; }
+  #konaCanvas.grabbing { cursor: grabbing; }
+  .hint { margin-top: 8px; font-size: 12px; color: #9a9188; text-align: center; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Kona — 3D model preview</h1>
+  <p class="sub">Reference photo next to the in-progress polygon model. Drag the canvas to spin.</p>
+  <div class="panels">
+    <div class="panel">
+      <h2>Reference photo</h2>
+      <img src="kona-photo.png" alt="Kona, a black-and-tan Shiba Inu, wearing a red harness and navy collar">
+    </div>
+    <div class="panel">
+      <h2>3D model</h2>
+      <div id="konaCanvasWrap"><canvas id="konaCanvas"></canvas></div>
+      <div class="hint">drag to spin · auto-rotates when idle</div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
+<script>
+/* ---------------------------------------------------------------------
+   buildKona() — returns a THREE.Group modeling Kona, a lean black-and-tan
+   Shiba Inu. Ground at y=0, dog facing +X. Self-contained: only depends
+   on the global THREE namespace, so it can be lifted into another page.
+   ------------------------------------------------------------------- */
+function buildKona() {
+
+  var BLACK = 0x35302b, BLACK_D = 0x27241f, TAN = 0xc68f52, CREAM = 0xf2e7d0,
+      NOSE = 0x1d1a17, EYE = 0x1a1108, RED = 0xc62f36, RED_D = 0x9e262c,
+      NAVY = 0x2e4066, STEEL = 0x44494f;
+
+  function mat(c, opts) {
+    opts = opts || {};
+    return new THREE.MeshStandardMaterial({
+      color: c,
+      roughness: opts.roughness !== undefined ? opts.roughness : 0.88,
+      metalness: opts.metalness || 0,
+      side: opts.doubleSide ? THREE.DoubleSide : THREE.FrontSide
+    });
+  }
+
+  // Simple primitive placement helper (position / scale / rotation in one call).
+  function node(geo, color, x, y, z, sx, sy, sz, rx, ry, rz, opts) {
+    var m = new THREE.Mesh(geo, mat(color, opts));
+    m.position.set(x, y, z);
+    if (sx !== undefined) m.scale.set(sx, sy, sz);
+    if (rx !== undefined) m.rotation.set(rx, ry, rz);
+    return m;
+  }
+
+  // Orients a mesh whose geometry's long axis is local Y so it spans from
+  // point a to point b, stretching only that axis (radii stay as authored).
+  function placeBetween(mesh, a, b) {
+    var dir = new THREE.Vector3().subVectors(b, a);
+    var len = dir.length();
+    dir.normalize();
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+    mesh.position.copy(a).addScaledVector(dir, len / 2);
+    mesh.scale.y = len;
+    return len;
+  }
+
+  function strap(w, d, color, a, b) {
+    var m = new THREE.Mesh(new THREE.BoxGeometry(w, 1, d), mat(color));
+    placeBetween(m, a, b);
+    return m;
+  }
+
+  function limb(rTop, rBottom, color, a, b, segs) {
+    var m = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBottom, 1, segs || 14), mat(color));
+    placeBetween(m, a, b);
+    return m;
+  }
+
+  // ---- ring-loft builder: skins a chain of elliptical cross-sections
+  // (cy = vertical center, ry = vertical radius, rz = horizontal radius)
+  // along the X axis into one smooth BufferGeometry. This is what replaces
+  // the single scaled-sphere "egg body" — torso shape comes from the
+  // profile, not from one primitive. Winding verified against outward
+  // face normals before being wired into this page (see geomtest.js).
+  function buildRingLoft(rings, opts) {
+    opts = opts || {};
+    var radialSegments = opts.radialSegments || 24;
+    var phiStart = opts.phiStart || 0;
+    var phiLength = (opts.phiLength === undefined) ? Math.PI * 2 : opts.phiLength;
+    var capStart = !!opts.capStart, capEnd = !!opts.capEnd;
+    var eps = opts.eps || 0;
+    var positions = [];
+    var indices = [];
+    var ringVertCount = radialSegments + 1;
+
+    for (var i = 0; i < rings.length; i++) {
+      var r = rings[i];
+      for (var j = 0; j <= radialSegments; j++) {
+        var t = j / radialSegments;
+        var phi = phiStart + phiLength * t;
+        var y = r.cy + (r.ry + eps) * Math.cos(phi);
+        var z = (r.rz + eps) * Math.sin(phi);
+        positions.push(r.x, y, z);
+      }
+    }
+    for (var i2 = 0; i2 < rings.length - 1; i2++) {
+      for (var j2 = 0; j2 < radialSegments; j2++) {
+        var a = i2 * ringVertCount + j2, b = a + 1, c = a + ringVertCount, d = c + 1;
+        indices.push(a, b, c, b, d, c);
+      }
+    }
+    if (capStart) {
+      var centerIdx = positions.length / 3;
+      var r0 = rings[0];
+      positions.push(r0.x, r0.cy, 0);
+      for (var j3 = 0; j3 < radialSegments; j3++) indices.push(centerIdx, j3 + 1, j3);
+    }
+    if (capEnd) {
+      var centerIdx2 = positions.length / 3;
+      var rN = rings[rings.length - 1];
+      positions.push(rN.x, rN.cy, 0);
+      var base = (rings.length - 1) * ringVertCount;
+      for (var j4 = 0; j4 < radialSegments; j4++) indices.push(centerIdx2, base + j4, base + j4 + 1);
+    }
+    var geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  var dog = new THREE.Group();
+
+  // ground contact shadow
+  dog.add(node(new THREE.CircleGeometry(1.0, 28), 0x3a2c1c, 0.05, 0.004, 0, 1.5, 0.75, 1, -Math.PI / 2, 0, 0,
+    { doubleSide: true }));
+  dog.children[0].material.transparent = true;
+  dog.children[0].material.opacity = 0.14;
+
+  // -----------------------------------------------------------------
+  // torso: rear tip -> haunch bulge -> loin -> waist tuck -> ribcage ->
+  // deep chest -> chest point -> neck base. Belly line is lowest at the
+  // chest and rises toward the rear; topline has two gentle peaks
+  // (haunch, withers/chest) with a dip at the waist — that dip plus the
+  // narrower rz at the same spot is the "visible waist tuck."
+  // -----------------------------------------------------------------
+  var bodyProfile = [
+    { x: -0.70, spineY: 1.05, bellyY: 1.00, rz: 0.05 },
+    { x: -0.66, spineY: 1.18, bellyY: 0.95, rz: 0.14 },
+    { x: -0.58, spineY: 1.27, bellyY: 0.86, rz: 0.26 },
+    { x: -0.50, spineY: 1.30, bellyY: 0.80, rz: 0.31 },
+    { x: -0.40, spineY: 1.29, bellyY: 0.84, rz: 0.29 },
+    { x: -0.28, spineY: 1.27, bellyY: 0.90, rz: 0.25 },
+    { x: -0.15, spineY: 1.25, bellyY: 0.97, rz: 0.20 },
+    { x: -0.02, spineY: 1.26, bellyY: 0.94, rz: 0.22 },
+    { x: 0.12, spineY: 1.28, bellyY: 0.85, rz: 0.27 },
+    { x: 0.26, spineY: 1.29, bellyY: 0.74, rz: 0.31 },
+    { x: 0.38, spineY: 1.30, bellyY: 0.65, rz: 0.33 },
+    { x: 0.48, spineY: 1.29, bellyY: 0.68, rz: 0.32 },
+    { x: 0.57, spineY: 1.25, bellyY: 0.78, rz: 0.27 },
+    { x: 0.64, spineY: 1.18, bellyY: 0.92, rz: 0.18 },
+    { x: 0.69, spineY: 1.09, bellyY: 1.02, rz: 0.09 }
+  ].map(function (r) {
+    return { x: r.x, cy: (r.spineY + r.bellyY) / 2, ry: (r.spineY - r.bellyY) / 2, rz: r.rz };
+  });
+
+  function surfaceAt(x) {
+    var p = bodyProfile;
+    if (x <= p[0].x) return p[0];
+    for (var i = 0; i < p.length - 1; i++) {
+      if (x >= p[i].x && x <= p[i + 1].x) {
+        var t = (x - p[i].x) / (p[i + 1].x - p[i].x);
+        return {
+          x: x,
+          cy: p[i].cy + (p[i + 1].cy - p[i].cy) * t,
+          ry: p[i].ry + (p[i + 1].ry - p[i].ry) * t,
+          rz: p[i].rz + (p[i + 1].rz - p[i].rz) * t
+        };
+      }
+    }
+    return p[p.length - 1];
+  }
+
+  var SEG = 28;
+  dog.add(new THREE.Mesh(buildRingLoft(bodyProfile, { radialSegments: SEG, capStart: true, capEnd: true }), mat(TAN)));
+  dog.add(new THREE.Mesh(buildRingLoft(bodyProfile.slice(1, 14), {
+    radialSegments: SEG, phiStart: -0.95, phiLength: 1.9, eps: 0.012
+  }), mat(BLACK)));                                                                 // black saddle, top arc
+  dog.add(new THREE.Mesh(buildRingLoft(bodyProfile.slice(2, 14), {
+    radialSegments: SEG, phiStart: Math.PI - 0.85, phiLength: 1.7, eps: 0.012
+  }), mat(CREAM)));                                                                 // cream belly/bib, bottom arc
+
+  // -----------------------------------------------------------------
+  // neck: real taper from torso into the head, with a cream throat patch
+  // bridging to the chest bib underneath the jaw.
+  // -----------------------------------------------------------------
+  var neckA = new THREE.Vector3(0.66, 1.07, 0);
+  var neckB = new THREE.Vector3(0.97, 1.56, 0);
+  dog.add(limb(0.21, 0.16, BLACK, neckA, neckB, 20));
+  dog.add(node(new THREE.SphereGeometry(0.135, 16, 12), CREAM, 0.80, 1.22, 0, 1.0, 0.75, 0.95));
+
+  // -----------------------------------------------------------------
+  // legs: black upper (haunch/shoulder colored into the saddle), tan
+  // lower, cream paw — three segments each, joints blended with a sphere.
+  // -----------------------------------------------------------------
+  function buildLeg(x, z, topY, kneeY, ankleY, rUpperTop, rUpperBot, rLowerTop, rLowerBot) {
+    var g = new THREE.Group();
+    var top = new THREE.Vector3(x, topY, z), knee = new THREE.Vector3(x, kneeY, z), ankle = new THREE.Vector3(x, ankleY, z);
+    g.add(limb(rUpperTop, rUpperBot, BLACK, top, knee, 14));
+    g.add(node(new THREE.SphereGeometry(rUpperBot, 12, 10), BLACK, x, kneeY, z));
+    g.add(limb(rLowerTop, rLowerBot, TAN, knee, ankle, 14));
+    g.add(node(new THREE.SphereGeometry(rLowerBot * 0.95, 10, 8), TAN, x, ankleY, z));
+    g.add(node(new THREE.SphereGeometry(rLowerBot * 1.15, 10, 8), CREAM, x, ankleY * 0.42, z, 1.25, 0.55, 1.05));
+    return g;
+  }
+  [0.18, -0.18].forEach(function (z) { dog.add(buildLeg(0.34, z, 0.78, 0.40, 0.14, 0.115, 0.095, 0.085, 0.072)); });
+  [0.20, -0.20].forEach(function (z) { dog.add(buildLeg(-0.50, z, 0.95, 0.44, 0.14, 0.135, 0.105, 0.095, 0.078)); });
+
+  // -----------------------------------------------------------------
+  // tail: thick, tight sickle curl over the back, black on top / cream
+  // underneath (two offset tubes, same curve).
+  // -----------------------------------------------------------------
+  var tailGroup = new THREE.Group();
+  tailGroup.position.set(-0.62, 1.22, 0);
+  var tailPts = [
+    new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(-0.22, 0.22, 0.02),
+    new THREE.Vector3(-0.28, 0.50, 0.05),
+    new THREE.Vector3(-0.10, 0.68, 0.02),
+    new THREE.Vector3(0.16, 0.62, -0.05),
+    new THREE.Vector3(0.30, 0.40, -0.10)
+  ];
+  var tailCurve = new THREE.CatmullRomCurve3(tailPts);
+  tailGroup.add(new THREE.Mesh(new THREE.TubeGeometry(tailCurve, 24, 0.12, 10), mat(BLACK)));
+  var underPts = tailPts.map(function (p) { return new THREE.Vector3(p.x, p.y - 0.065, p.z * 0.9); });
+  tailGroup.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(underPts), 24, 0.075, 8), mat(CREAM)));
+  tailGroup.add(node(new THREE.SphereGeometry(0.12, 12, 10), BLACK, 0, 0, 0));
+  tailGroup.add(node(new THREE.SphereGeometry(0.095, 12, 10), BLACK, 0.30, 0.40, -0.10));
+  dog.add(tailGroup);
+
+  // -----------------------------------------------------------------
+  // head: fitted masses, not a single sphere — skull/cap, forehead-stop
+  // blend, tan cheeks, cream jaw/bridge/tip, nose leather, almond eyes,
+  // brow dots, wide forward-tilted prick ears.
+  // -----------------------------------------------------------------
+  var head = new THREE.Group();
+  head.position.set(0.97, 1.565, 0);
+  head.rotation.x = -0.05;
+  head.add(node(new THREE.SphereGeometry(0.30, 26, 20), BLACK, 0, 0, 0, 1.0, 0.95, 0.88));
+  head.add(node(new THREE.SphereGeometry(0.19, 20, 16), BLACK, 0.22, 0.06, 0, 0.9, 0.75, 0.85));
+  [0.165, -0.165].forEach(function (z) {
+    head.add(node(new THREE.SphereGeometry(0.21, 18, 14), TAN, 0.10, -0.10, z, 1.0, 0.85, 0.62));
+  });
+  head.add(node(new THREE.SphereGeometry(0.17, 16, 12), CREAM, 0.21, -0.21, 0, 1.0, 0.72, 0.78));
+  head.add(node(new THREE.SphereGeometry(0.155, 16, 12), CREAM, 0.40, -0.07, 0, 1.15, 0.78, 0.72));
+  head.add(node(new THREE.SphereGeometry(0.115, 14, 10), CREAM, 0.555, -0.095, 0, 1.0, 0.82, 0.85));
+  head.add(node(new THREE.SphereGeometry(0.075, 12, 10), NOSE, 0.615, -0.085, 0, 1.1, 0.85, 1.0));
+  head.add(node(new THREE.TorusGeometry(0.21, 0.012, 6, 16, Math.PI * 0.55), BLACK_D,
+    0.40, -0.225, 0, 1, 1, 1, Math.PI, Math.PI / 2, 0));
+  [0.155, -0.155].forEach(function (z) {
+    var sign = z > 0 ? 1 : -1;
+    head.add(node(new THREE.SphereGeometry(0.052, 14, 10), EYE, 0.27, 0.045, z, 1.0, 0.62, 0.78, 0, sign * 0.35, sign * 0.12));
+    head.add(node(new THREE.SphereGeometry(0.028, 10, 8), TAN, 0.26, 0.145, z * 0.96, 1.2, 0.55, 0.8));
+    head.add(node(new THREE.ConeGeometry(0.135, 0.40, 12), BLACK, -0.08, 0.33, z, 1, 1, 0.55, -0.18, 0, sign * 0.30));
+    head.add(node(new THREE.ConeGeometry(0.078, 0.25, 10), TAN, -0.04, 0.30, z * 0.92, 1, 1, 0.55, -0.18, 0, sign * 0.30));
+  });
+  dog.add(head);
+
+  // -----------------------------------------------------------------
+  // gear: red harness (girth + trim, back panel, grab handle, chest Y,
+  // sternum plate, side buckles) over a navy collar with a Fi module.
+  // Harness points are read off the body surface profile so they sit
+  // flush on the torso instead of floating.
+  // -----------------------------------------------------------------
+  var girthFront = surfaceAt(0.275), girthBack = surfaceAt(0.195);
+  dog.add(new THREE.Mesh(buildRingLoft([girthBack, girthFront], { radialSegments: SEG, eps: 0.020 }), mat(RED)));
+  dog.add(new THREE.Mesh(buildRingLoft(
+    [{ x: girthBack.x - 0.006, cy: girthBack.cy, ry: girthBack.ry, rz: girthBack.rz },
+     { x: girthBack.x + 0.006, cy: girthBack.cy, ry: girthBack.ry, rz: girthBack.rz }],
+    { radialSegments: SEG, eps: 0.028 }), mat(BLACK_D)));
+  dog.add(new THREE.Mesh(buildRingLoft(
+    [{ x: girthFront.x - 0.006, cy: girthFront.cy, ry: girthFront.ry, rz: girthFront.rz },
+     { x: girthFront.x + 0.006, cy: girthFront.cy, ry: girthFront.ry, rz: girthFront.rz }],
+    { radialSegments: SEG, eps: 0.028 }), mat(BLACK_D)));
+
+  var backMid = surfaceAt(0.02);
+  dog.add(node(new THREE.BoxGeometry(0.46, 0.028, 0.30), BLACK_D, 0.02, backMid.cy + backMid.ry + 0.015, 0));
+  dog.add(node(new THREE.BoxGeometry(0.40, 0.05, 0.24), RED, 0.02, backMid.cy + backMid.ry + 0.045, 0));
+  dog.add(node(new THREE.TorusGeometry(0.10, 0.026, 6, 14), RED_D, 0.02, backMid.cy + backMid.ry + 0.11, 0, 1, 1, 1,
+    Math.PI / 2, 0, 0));
+
+  var sternum = new THREE.Vector3(0.44, girthFront.cy - girthFront.ry * 0.55, 0);
+  var collarSide = new THREE.Vector3(0.74, 1.30, 0.11);
+  dog.add(strap(0.07, 0.05, RED, new THREE.Vector3(girthFront.x, girthFront.cy, 0), sternum));
+  [1, -1].forEach(function (s) {
+    dog.add(strap(0.06, 0.045, RED, sternum, new THREE.Vector3(collarSide.x, collarSide.y, s * collarSide.z)));
+  });
+  [1, -1].forEach(function (s) {
+    dog.add(node(new THREE.BoxGeometry(0.11, 0.15, 0.045), BLACK_D, girthFront.x - 0.02, girthFront.cy, s * (girthFront.rz + 0.025)));
+  });
+
+  var collarA = new THREE.Vector3().lerpVectors(neckA, neckB, 0.60);
+  var collarB = new THREE.Vector3().lerpVectors(neckA, neckB, 0.74);
+  dog.add(limb(0.225, 0.235, NAVY, collarA, collarB, 20));
+  var collarMid = new THREE.Vector3().lerpVectors(collarA, collarB, 0.5);
+  dog.add(node(new THREE.BoxGeometry(0.09, 0.07, 0.045), STEEL, collarMid.x + 0.01, collarMid.y - 0.075, 0.205, 1, 1, 1, 0, 0.4, -0.25));
+
+  dog.rotation.y = -0.5;
+  return dog;
+}
+
+/* ---------------------------------------------------------------------
+   Page wiring: renderer, lights, drag-to-spin + slow auto-rotate.
+   ------------------------------------------------------------------- */
+(function () {
+  var wrap = document.getElementById("konaCanvasWrap");
+  var canvas = document.getElementById("konaCanvas");
+  if (!wrap || !canvas || typeof THREE === "undefined") return;
+
+  var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  function size() {
+    var w = wrap.clientWidth, h = wrap.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+
+  var scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xeef0ee);
+  var camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+  camera.position.set(3.5, 1.75, 3.8);
+  camera.lookAt(0.05, 0.95, 0);
+
+  scene.add(new THREE.HemisphereLight(0xfff6e6, 0x8a6a4a, 1.0));
+  var key = new THREE.DirectionalLight(0xffffff, 0.9);
+  key.position.set(4, 6, 3);
+  scene.add(key);
+  var rim = new THREE.DirectionalLight(0xffe0b3, 0.35);
+  rim.position.set(-4, 3, -4);
+  scene.add(rim);
+
+  var dog = buildKona();
+  scene.add(dog);
+  size();
+  window.addEventListener("resize", size);
+
+  var angle = dog.rotation.y, dragging = false, lastX = 0, lastInteract = 0;
+  canvas.addEventListener("pointerdown", function (e) {
+    dragging = true; lastX = e.clientX;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    canvas.classList.add("grabbing");
+  });
+  canvas.addEventListener("pointermove", function (e) {
+    if (!dragging) return;
+    var dx = e.clientX - lastX;
+    lastX = e.clientX;
+    angle += dx * 0.012;
+    lastInteract = performance.now();
+  });
+  function endDrag() { dragging = false; canvas.classList.remove("grabbing"); lastInteract = performance.now(); }
+  canvas.addEventListener("pointerup", endDrag);
+  canvas.addEventListener("pointercancel", endDrag);
+
+  var last = performance.now();
+  function frame(now) {
+    requestAnimationFrame(frame);
+    var dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (!dragging && now - lastInteract > 1500) angle += dt * 0.25;
+    dog.rotation.y = angle;
+    renderer.render(scene, camera);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
