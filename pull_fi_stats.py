@@ -230,6 +230,50 @@ query {
 }
 """
 
+# Behavior trends (barking, licking, scratching, eating, drinking) for
+# Series 3+ collars. Source: pytryfi common/query.py getPetHealthTrends()
+# as pinned by hass-tryfi: the root-level getPetHealthTrendsForPet field
+# returns behaviorTrends with human-readable summary strings
+# (eventsSummary like "12 events", durationSummary like "1hr 5min").
+# No location data exists anywhere in this response.
+QUERY_BEHAVIOR = """
+query {
+  dailyBehaviors: getPetHealthTrendsForPet(petId: "__PET_ID__", period: DAY) {
+    behaviorTrends {
+      __typename
+      title
+      summaryComponents {
+        __typename
+        eventsSummary
+        durationSummary
+      }
+    }
+  }
+  weeklyBehaviors: getPetHealthTrendsForPet(petId: "__PET_ID__", period: WEEK) {
+    behaviorTrends {
+      __typename
+      title
+      summaryComponents {
+        __typename
+        eventsSummary
+        durationSummary
+      }
+    }
+  }
+  monthlyBehaviors: getPetHealthTrendsForPet(petId: "__PET_ID__", period: MONTH) {
+    behaviorTrends {
+      __typename
+      title
+      summaryComponents {
+        __typename
+        eventsSummary
+        durationSummary
+      }
+    }
+  }
+}
+"""
+
 
 class FiError(Exception):
     """Fatal error with a user-readable message."""
@@ -441,6 +485,98 @@ def build_walks(pet_data: dict) -> list:
     return walks[:MAX_WALKS]
 
 
+# Canonical behavior names, keyed by the API's trend title (lowercased).
+# "cleaning_self" is the older API title for licking (per hass-tryfi's
+# BEHAVIOR_MAP). Unknown titles are kept under their own name so new
+# behaviors Fi adds are never silently dropped.
+BEHAVIOR_TITLES = {
+    "barking": "Barking",
+    "licking": "Licking",
+    "cleaning_self": "Licking",
+    "scratching": "Scratching",
+    "eating": "Eating",
+    "drinking": "Drinking",
+}
+BEHAVIOR_ORDER = ["Licking", "Scratching", "Barking", "Eating", "Drinking"]
+
+
+def parse_behavior_events(text):
+    """'12 events' -> 12. None when unparseable."""
+    if not text:
+        return None
+    try:
+        return round(float(str(text).split()[0]))
+    except (ValueError, IndexError):
+        return None
+
+
+def parse_behavior_duration(text):
+    """'1hr 5min' / '46min' / '1.5hr' / '<1min' / '10.1' -> minutes (int).
+
+    Mirrors the formats hass-tryfi's _parseBehaviorDuration handles.
+    """
+    if not text:
+        return None
+    t = str(text).strip()
+    if t.startswith("<"):
+        return 0
+    total = 0.0
+    matched = False
+    for part in t.split():
+        if part.endswith("hr"):
+            try:
+                total += float(part[:-2]) * 60
+                matched = True
+            except ValueError:
+                pass
+        elif part.endswith("min"):
+            try:
+                total += float(part[:-3])
+                matched = True
+            except ValueError:
+                pass
+    if matched:
+        return round(total)
+    try:
+        return round(float(t))
+    except ValueError:
+        return None
+
+
+def clean_behaviors(root: dict) -> dict:
+    """Shape the health-trends response into per-period behavior rows."""
+    out = {}
+    for key, period in (
+        ("dailyBehaviors", "daily"),
+        ("weeklyBehaviors", "weekly"),
+        ("monthlyBehaviors", "monthly"),
+    ):
+        node = root.get(key) or {}
+        rows = {}
+        for trend in node.get("behaviorTrends") or []:
+            if not isinstance(trend, dict):
+                continue
+            summary = trend.get("summaryComponents") or {}
+            if summary.get("eventsSummary") is None:
+                # The collar doesn't support this stat; Fi returns null.
+                continue
+            raw_title = (trend.get("title") or "").strip()
+            name = BEHAVIOR_TITLES.get(raw_title.lower()) or raw_title
+            if not name or name in rows:
+                continue
+            rows[name] = {
+                "behavior": name,
+                "events": parse_behavior_events(summary.get("eventsSummary")),
+                "duration_minutes": parse_behavior_duration(
+                    summary.get("durationSummary")
+                ),
+            }
+        ordered = [rows[n] for n in BEHAVIOR_ORDER if n in rows]
+        ordered += [r for n, r in rows.items() if n not in BEHAVIOR_ORDER]
+        out[period] = ordered
+    return out
+
+
 def main() -> int:
     try:
         # Real environment variables win (GitHub Actions secrets); the
@@ -486,6 +622,16 @@ def main() -> int:
         walks_data = graphql(
             session, QUERY_WALKS.replace("__PET_ID__", pet_id), "Walks"
         ).get("pet") or {}
+        # Behavior trends are best-effort: Fi can refuse this call for
+        # some collars/accounts, and that must never sink the main pull.
+        behaviors = None
+        try:
+            behavior_data = graphql(
+                session, QUERY_BEHAVIOR.replace("__PET_ID__", pet_id), "Behaviors"
+            )
+            behaviors = clean_behaviors(behavior_data)
+        except FiError as exc:
+            print(f"WARNING: behavior trends unavailable: {exc}", file=sys.stderr)
 
         device = pet.get("device") or {}
         power = device.get("powerState") or {}
@@ -510,6 +656,7 @@ def main() -> int:
                 "weekly": clean_rest_summary(rest_data.get("weeklyStat")),
                 "monthly": clean_rest_summary(rest_data.get("monthlyStat")),
             },
+            "behaviors": behaviors,
             "walks": build_walks(walks_data),
             "device": device_out or None,
         }
