@@ -1,5 +1,5 @@
 {
-  "pulled_at": "2026-12-31T23:34:05.049649+00:00",
+  "pulled_at": "2027-01-01T06:49:27.569897+00:00",
   "profile": {
     "name": "Kona",
     "breed": "Shiba Inu",
@@ -16,15 +16,15 @@
   },
   "activity": {
     "daily": {
-      "start": "2026-12-31T05:00:00.000Z",
-      "end": "2027-01-01T04:59:59.999Z",
-      "totalSteps": 7579,
+      "start": "2027-01-01T05:00:00.000Z",
+      "end": "2027-01-02T04:59:59.999Z",
+      "totalSteps": 2004,
       "stepGoal": 12500,
-      "totalDistance": 685,
+      "totalDistance": 430,
       "dailySteps": [
         {
-          "date": "2026-12-31T05:00:00.000Z",
-          "totalSteps": 7579,
+          "date": "2027-01-01T05:00:00.000Z",
+          "totalSteps": 2004,
           "stepGoal": 12500
         }
       ]
@@ -32,9 +32,9 @@
     "weekly": {
       "start": "2026-12-28T05:00:00.000Z",
       "end": "2027-01-04T04:59:59.999Z",
-      "totalSteps": 22885,
+      "totalSteps": 25042,
       "stepGoal": 87500,
-      "totalDistance": 1151,
+      "totalDistance": 1581,
       "dailySteps": [
         {
           "date": "2026-12-28T05:00:00.000Z",
@@ -53,12 +53,12 @@
         },
         {
           "date": "2026-12-31T05:00:00.000Z",
-          "totalSteps": 7579,
+          "totalSteps": 7732,
           "stepGoal": 12500
         },
         {
           "date": "2027-01-01T05:00:00.000Z",
-          "totalSteps": 0,
+          "totalSteps": 2004,
           "stepGoal": 12500
         },
         {
@@ -74,165 +74,165 @@
       ]
     },
     "monthly": {
-      "start": "2026-12-01T05:00:00.000Z",
-      "end": "2027-01-01T04:59:59.999Z",
-      "totalSteps": 254085,
+      "start": "2027-01-01T05:00:00.000Z",
+      "end": "2027-02-01T04:59:59.999Z",
+      "totalSteps": 2004,
       "stepGoal": 387500,
-      "totalDistance": 29968,
+      "totalDistance": 430,
       "dailySteps": [
         {
-          "date": "2026-12-01T05:00:00.000Z",
-          "totalSteps": 7158,
+          "date": "2027-01-01T05:00:00.000Z",
+          "totalSteps": 2004,
           "stepGoal": 12500
         },
         {
-          "date": "2026-12-02T05:00:00.000Z",
-          "totalSteps": 10130,
+          "date": "2027-01-02T05:00:00.000Z",
+          "totalSteps": 0,
           "stepGoal": 12500
         },
         {
-          "date": "2026-12-03T05:00:00.000Z",
-          "totalSteps": 6999,
+          "date": "2027-01-03T05:00:00.000Z",
+          "totalSteps": 0,
           "stepGoal": 12500
         },
         {
-          "date": "2026-12-04T05:00:00.000Z",
-          "totalSteps": 9187,
+          "date": "2027-01-04T05:00:00.000Z",
+          "totalSteps": 0,
           "stepGoal": 12500
         },
         {
-          "date": "2026-12-05T05:00:00.000Z",
-          "totalSteps": 11691,
+          "date": "2027-01-05T05:00:00.000Z",
+          "totalSteps": 0,
           "stepGoal": 12500
         },
         {
-          "date": "2026-12-06T05:00:00.000Z",
-          "totalSteps": 5506,
+          "date": "2027-01-06T05:00:00.000Z",
+          "totalSteps": 0,
           "stepGoal": 12500
         },
         {
-          "date": "2026-12-07T05:00:00.000Z",
-          "totalSteps": 5741,
+          "date": "2027-01-07T05:00:00.000Z",
+          "totalSteps": 0,
           "stepGoal": 12500
         },
         {
-          "date": "2026-12-08T05:00:00.000Z",
-          "totalSteps": 8382,
+          "date": "2027-01-08T05:00:00.000Z",
+          "totalSteps": 0,
           "stepGoal": 12500
         },
         {
-          "date": "2026-12-09T05:00:00.000Z",
-          "totalSteps": 6929,
+          "date": "2027-01-09T05:00:00.000Z",
+          "totalSteps": 0,
           "stepGoal": 12500
         },
         {
-          "date": "2026-12-10T05:00:00.000Z",
-          "totalSteps": 8595,
+          "date": "2027-01-10T05:00:00.000Z",
+          "totalSteps": 0,
           "stepGoal": 12500
         },
         {
-          "date": "2026-12-11T05:00:00.000Z",
-          "totalSteps": 3928,
+          "date": "2027-01-11T05:00:00.000Z",
+          "totalSteps": 0,
           "stepGoal": 12500
         },
         {
-          "date": "2026-12-12T05:00:00.000Z",
-          "totalSteps": 8176,
+          "date": "2027-01-12T05:00:00.000Z",
+          "totalSteps": 0,
           "stepGoal": 12500
         },
         {
-          "date": "2026-12-13T05:00:00.000Z",
-          "totalSteps": 4952,
+          "date": "2027-01-13T05:00:00.000Z",
+          "totalSteps": 0,
           "stepGoal": 12500
         },
         {
-          "date": "2026-12-14T05:00:00.000Z",
-          "totalSteps": 6785,
+          "date": "2027-01-14T05:00:00.000Z",
+          "totalSteps": 0,
           "stepGoal": 12500
         },
         {
-          "date": "2026-12-15T05:00:00.000Z",
-          "totalSteps": 7670,
+          "date": "2027-01-15T05:00:00.000Z",
+          "totalSteps": 0,
           "stepGoal": 12500
         },
         {
-          "date": "2026-12-16T05:00:00.000Z",
-          "totalSteps": 9271,
+          "date": "2027-01-16T05:00:00.000Z",
+          "totalSteps": 0,
           "stepGoal": 12500
         },
         {
-          "date": "2026-12-17T05:00:00.000Z",
-          "totalSteps": 8635,
+          "date": "2027-01-17T05:00:00.000Z",
+          "totalSteps": 0,
           "stepGoal": 12500
         },
         {
-          "date": "2026-12-18T05:00:00.000Z",
-          "totalSteps": 5585,
+          "date": "2027-01-18T05:00:00.000Z",
+          "totalSteps": 0,
           "stepGoal": 12500
         },
         {
-          "date": "2026-12-19T05:00:00.000Z",
-          "totalSteps": 11129,
+          "date": "2027-01-19T05:00:00.000Z",
+          "totalSteps": 0,
           "stepGoal": 12500
         },
         {
-          "date": "2026-12-20T05:00:00.000Z",
-          "totalSteps": 8362,
+          "date": "2027-01-20T05:00:00.000Z",
+          "totalSteps": 0,
           "stepGoal": 12500
         },
         {
-          "date": "2026-12-21T05:00:00.000Z",
-          "totalSteps": 10186,
+          "date": "2027-01-21T05:00:00.000Z",
+          "totalSteps": 0,
           "stepGoal": 12500
         },
         {
-          "date": "2026-12-22T05:00:00.000Z",
-          "totalSteps": 5858,
+          "date": "2027-01-22T05:00:00.000Z",
+          "totalSteps": 0,
           "stepGoal": 12500
         },
         {
-          "date": "2026-12-23T05:00:00.000Z",
-          "totalSteps": 5248,
+          "date": "2027-01-23T05:00:00.000Z",
+          "totalSteps": 0,
           "stepGoal": 12500
         },
         {
-          "date": "2026-12-24T05:00:00.000Z",
-          "totalSteps": 19005,
+          "date": "2027-01-24T05:00:00.000Z",
+          "totalSteps": 0,
           "stepGoal": 12500
         },
         {
-          "date": "2026-12-25T05:00:00.000Z",
-          "totalSteps": 12967,
+          "date": "2027-01-25T05:00:00.000Z",
+          "totalSteps": 0,
           "stepGoal": 12500
         },
         {
-          "date": "2026-12-26T05:00:00.000Z",
-          "totalSteps": 16688,
+          "date": "2027-01-26T05:00:00.000Z",
+          "totalSteps": 0,
           "stepGoal": 12500
         },
         {
-          "date": "2026-12-27T05:00:00.000Z",
-          "totalSteps": 6437,
+          "date": "2027-01-27T05:00:00.000Z",
+          "totalSteps": 0,
           "stepGoal": 12500
         },
         {
-          "date": "2026-12-28T05:00:00.000Z",
-          "totalSteps": 3651,
+          "date": "2027-01-28T05:00:00.000Z",
+          "totalSteps": 0,
           "stepGoal": 12500
         },
         {
-          "date": "2026-12-29T05:00:00.000Z",
-          "totalSteps": 8100,
+          "date": "2027-01-29T05:00:00.000Z",
+          "totalSteps": 0,
           "stepGoal": 12500
         },
         {
-          "date": "2026-12-30T05:00:00.000Z",
-          "totalSteps": 3555,
+          "date": "2027-01-30T05:00:00.000Z",
+          "totalSteps": 0,
           "stepGoal": 12500
         },
         {
-          "date": "2026-12-31T05:00:00.000Z",
-          "totalSteps": 7579,
+          "date": "2027-01-31T05:00:00.000Z",
+          "totalSteps": 0,
           "stepGoal": 12500
         }
       ]
@@ -240,58 +240,53 @@
   },
   "sleep": {
     "daily": {
-      "sleepSecondsTotal": 31013,
-      "napSecondsTotal": 21256,
-      "restSecondsTotal": 52269
+      "sleepSecondsTotal": 5306,
+      "napSecondsTotal": 0,
+      "restSecondsTotal": 5306
     },
     "weekly": {
-      "sleepSecondsTotal": 133172,
-      "napSecondsTotal": 123450,
-      "restSecondsTotal": 256622
+      "sleepSecondsTotal": 152658,
+      "napSecondsTotal": 128038,
+      "restSecondsTotal": 280696
     },
     "monthly": {
-      "sleepSecondsTotal": 1493299,
-      "napSecondsTotal": 819302,
-      "restSecondsTotal": 2312601
+      "sleepSecondsTotal": 0,
+      "napSecondsTotal": 0,
+      "restSecondsTotal": 0
     }
   },
   "behaviors": {
     "daily": [
       {
         "behavior": "Licking",
-        "events": 59,
-        "duration_minutes": 50
+        "events": 3,
+        "duration_minutes": 1
       },
       {
         "behavior": "Scratching",
-        "events": 18,
-        "duration_minutes": 3
-      },
-      {
-        "behavior": "Barking",
-        "events": 10,
-        "duration_minutes": 1
+        "events": 2,
+        "duration_minutes": 0
       },
       {
         "behavior": "Drinking",
-        "events": 6,
-        "duration_minutes": 1
+        "events": 1,
+        "duration_minutes": 0
       }
     ],
     "weekly": [
       {
         "behavior": "Barking",
-        "events": 14,
+        "events": 13,
         "duration_minutes": null
       },
       {
         "behavior": "Eating",
-        "events": 6,
+        "events": 4,
         "duration_minutes": null
       },
       {
         "behavior": "Drinking",
-        "events": 10,
+        "events": 9,
         "duration_minutes": null
       }
     ],
@@ -335,9 +330,33 @@
         "events": 6,
         "duration_minutes": 1
       }
+    ],
+    "2027-01-01": [
+      {
+        "behavior": "Licking",
+        "events": 3,
+        "duration_minutes": 1
+      },
+      {
+        "behavior": "Scratching",
+        "events": 2,
+        "duration_minutes": 0
+      },
+      {
+        "behavior": "Drinking",
+        "events": 1,
+        "duration_minutes": 0
+      }
     ]
   },
   "walks": [
+    {
+      "start": "2027-01-01T05:41:19.895Z",
+      "end": "2027-01-01T05:54:20.768Z",
+      "duration_seconds": 780,
+      "distance": 430,
+      "total_steps": 1513
+    },
     {
       "start": "2026-12-31T14:37:34.262Z",
       "end": "2026-12-31T15:01:05.382Z",
@@ -355,6 +374,6 @@
   ],
   "device": {
     "model": "Series 3+",
-    "battery_percent": 35
+    "battery_percent": 34
   }
 }
