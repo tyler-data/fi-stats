@@ -1,5 +1,5 @@
 {
-  "pulled_at": "2027-01-01T19:49:23.742395+00:00",
+  "pulled_at": "2027-01-02T06:05:08.777918+00:00",
   "profile": {
     "name": "Kona",
     "breed": "Shiba Inu",
@@ -16,15 +16,15 @@
   },
   "activity": {
     "daily": {
-      "start": "2027-01-01T05:00:00.000Z",
-      "end": "2027-01-02T04:59:59.999Z",
-      "totalSteps": 5614,
+      "start": "2027-01-02T05:00:00.000Z",
+      "end": "2027-01-03T04:59:59.999Z",
+      "totalSteps": 1210,
       "stepGoal": 12500,
-      "totalDistance": 916,
+      "totalDistance": 0,
       "dailySteps": [
         {
-          "date": "2027-01-01T05:00:00.000Z",
-          "totalSteps": 5614,
+          "date": "2027-01-02T05:00:00.000Z",
+          "totalSteps": 1210,
           "stepGoal": 12500
         }
       ]
@@ -32,7 +32,7 @@
     "weekly": {
       "start": "2026-12-28T05:00:00.000Z",
       "end": "2027-01-04T04:59:59.999Z",
-      "totalSteps": 28652,
+      "totalSteps": 31500,
       "stepGoal": 87500,
       "totalDistance": 2067,
       "dailySteps": [
@@ -58,12 +58,12 @@
         },
         {
           "date": "2027-01-01T05:00:00.000Z",
-          "totalSteps": 5614,
+          "totalSteps": 7252,
           "stepGoal": 12500
         },
         {
           "date": "2027-01-02T05:00:00.000Z",
-          "totalSteps": 0,
+          "totalSteps": 1210,
           "stepGoal": 12500
         },
         {
@@ -76,18 +76,18 @@
     "monthly": {
       "start": "2027-01-01T05:00:00.000Z",
       "end": "2027-02-01T04:59:59.999Z",
-      "totalSteps": 5614,
+      "totalSteps": 8462,
       "stepGoal": 387500,
       "totalDistance": 916,
       "dailySteps": [
         {
           "date": "2027-01-01T05:00:00.000Z",
-          "totalSteps": 5614,
+          "totalSteps": 7252,
           "stepGoal": 12500
         },
         {
           "date": "2027-01-02T05:00:00.000Z",
-          "totalSteps": 0,
+          "totalSteps": 1210,
           "stepGoal": 12500
         },
         {
@@ -240,63 +240,48 @@
   },
   "sleep": {
     "daily": {
-      "sleepSecondsTotal": 43080,
-      "napSecondsTotal": 3872,
-      "restSecondsTotal": 46952
+      "sleepSecondsTotal": 3155,
+      "napSecondsTotal": 0,
+      "restSecondsTotal": 3155
     },
     "weekly": {
-      "sleepSecondsTotal": 189383,
-      "napSecondsTotal": 134098,
-      "restSecondsTotal": 323481
+      "sleepSecondsTotal": 205176,
+      "napSecondsTotal": 152480,
+      "restSecondsTotal": 357656
     },
     "monthly": {
-      "sleepSecondsTotal": 0,
-      "napSecondsTotal": 6060,
-      "restSecondsTotal": 6060
+      "sleepSecondsTotal": 15793,
+      "napSecondsTotal": 24442,
+      "restSecondsTotal": 40235
     }
   },
   "behaviors": {
     "daily": [
       {
         "behavior": "Licking",
-        "events": 46,
-        "duration_minutes": 37
-      },
-      {
-        "behavior": "Scratching",
-        "events": 11,
-        "duration_minutes": 1
-      },
-      {
-        "behavior": "Barking",
-        "events": 5,
-        "duration_minutes": 1
-      },
-      {
-        "behavior": "Eating",
-        "events": 5,
-        "duration_minutes": 5
+        "events": 3,
+        "duration_minutes": 2
       },
       {
         "behavior": "Drinking",
-        "events": 3,
-        "duration_minutes": 1
+        "events": 1,
+        "duration_minutes": 0
       }
     ],
     "weekly": [
       {
         "behavior": "Barking",
-        "events": 13,
+        "events": 12,
         "duration_minutes": null
       },
       {
         "behavior": "Eating",
-        "events": 4,
+        "events": 5,
         "duration_minutes": null
       },
       {
         "behavior": "Drinking",
-        "events": 9,
+        "events": 7,
         "duration_minutes": null
       }
     ],
@@ -308,7 +293,7 @@
       },
       {
         "behavior": "Eating",
-        "events": 4,
+        "events": 5,
         "duration_minutes": null
       },
       {
@@ -367,9 +352,28 @@
         "events": 3,
         "duration_minutes": 1
       }
+    ],
+    "2027-01-02": [
+      {
+        "behavior": "Licking",
+        "events": 3,
+        "duration_minutes": 2
+      },
+      {
+        "behavior": "Drinking",
+        "events": 1,
+        "duration_minutes": 0
+      }
     ]
   },
   "walks": [
+    {
+      "start": "2027-01-02T04:47:45.336Z",
+      "end": "2027-01-02T05:11:26.640Z",
+      "duration_seconds": 1421,
+      "distance": 501,
+      "total_steps": 2255
+    },
     {
       "start": "2027-01-01T19:09:37.888Z",
       "end": "2027-01-01T19:22:09.595Z",
@@ -401,6 +405,6 @@
   ],
   "device": {
     "model": "Series 3+",
-    "battery_percent": 33
+    "battery_percent": 32
   }
 }
